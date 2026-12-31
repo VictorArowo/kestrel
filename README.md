@@ -1,36 +1,74 @@
 # Kestrel
 
-Describe a trading idea in plain English. An AI agent turns it into rules, backtests them
-honestly on up to ten years of daily data, compares the result with just holding the market,
-and, if you click Deploy, paper trades it on Alpaca.
+**Find out whether a trading idea is worth pursuing.**
 
-It's a portfolio project in the spirit of [NexusTrade](https://nexustrade.io): a Rust engine
-for the numbers, a Next.js app for the agent and the UI.
+Describe the idea in plain English. An AI agent turns it into rules and researches them on years of
+daily prices, but the most recent stretch stays locked. Each idea gets one look at it, and fixed
+rules, not the AI, give the verdict.
 
-## What makes the numbers honest
+> **Buy Bitcoin at a new 50-day high, sell below its 20-day average**
+>
+> **Not proven.** It failed 4 of 7 checks. The data doesn't show an edge, and doesn't rule one out.
+>
+> | | |
+> |---|---|
+> | ✓ Beats holding Bitcoin on data nobody had looked at | −3.6%, against −23.2% |
+> | ✗ Works across the research period | ahead in 2 of 4 stretches |
+> | ✗ Better than luck would manage in 4 tries | its lead over Bitcoin had a Sharpe of −0.47; luck alone would show 0.52 |
+> | ✗ The lead is large next to its uncertainty | 16% confidence in research; needs 95% |
+> | ✗ Enough trades to judge | 23 in research; needs 30 |
 
-- Decisions happen after each daily close and fill at the **next day's open**, with 5 bps
-  slippage and 25 bps crypto fees.
-- Every indicator only sees bars up to the current one, and a test checks that changing the
-  future can't change past decisions.
-- Tuning ranks parameters on the first 70% of the period and reports the last 30% it never saw.
-- **Paper trading uses the same decision function as the backtest.** A test replays a backtest
-  day by day through that function and checks every decision matches.
-- The agent has to put the benchmark comparison first. In practice it tells you most ideas lose
-  to buying SPY or holding Bitcoin, because most do.
+A chart would have shown a strategy that lost 4% while Bitcoin lost 23%, and called it a winner.
+
+[**See it working**](https://kestrel.victorarowo.com). The live site is a read-only demo with recorded
+research sessions.
+
+## Why you can believe the verdict
+
+- **The final test is locked.** The server reserves the last fifth of the history before the first
+  backtest. The agent can't see it, and it opens once, for one strategy.
+- **Every attempt counts.** Each variant is recorded, down to every combination in a parameter grid,
+  and the bar rises with the count.
+- **It has to beat the obvious alternatives:** the market, and simply holding the same symbols
+  equally. The second is much harder for a hand-picked list.
+- **It was tested on noise.** On made-up prices with nothing to find, 0.4% of single ideas and none of
+  600 tuned ones came out as worth pursuing. With a clear edge planted, about half did.
+
+[docs/method.md](docs/method.md) has the rules, the measurements and what they can't protect
+against. The statistics come from [tape](https://github.com/VictorArowo/tape), a separate project
+about how much to trust a backtest.
+
+## Then watch it on days that haven't happened yet
+
+If an idea deserves more evidence, one click paper trades it on [Alpaca](https://alpaca.markets).
+Only you can click it; the agent can't.
+
+- It makes the same decisions as the backtest, from the same code and the same indicator values.
+- The strategy is frozen when you deploy it, along with what the backtest led you to expect.
+- Orders are saved before they're sent, so a crash can't lose one or send it twice. A test kills the
+  process at every step of a day to check.
+- Every fill, fee, split and dividend goes in an append-only ledger, compared with Alpaca daily.
+  Differences are shown, not hidden.
+
+## What the backtest assumes
+
+Decisions use each day's close and fill at the next open, with 5 bps slippage and 25 bps crypto fees.
+Indicators only see the past, and a test checks that changing the future can't change a decision.
+Tuning is walk-forward. Rules can't compare a stock's price with a fixed number, because adjusted
+prices give away later splits.
 
 ## How it fits together
 
 ```
 web/ (Next.js 16, TypeScript)
-  agent        OpenAI Responses API loop with eight validated tools
+  agent        OpenAI Responses API loop with nine validated tools
   UI           chat with result cards, strategy pages, paper portfolios
-  paper/       settles fills, asks the engine for decisions, sends Alpaca paper orders
-  SQLite       conversations, strategies, portfolios, orders, equity (Drizzle, libSQL)
+  paper/       order state machine, ledger, reconciliation with Alpaca
+  SQLite       research records, strategies, portfolios, orders, ledger (Drizzle, libSQL)
         │ HTTP
 crates/ (Rust)
   core         strategy format, validation, English rendering, indicators,
-               backtester, decide(), metrics, optimizer
+               backtester, decide(), metrics, walk-forward tuning, verdict (statistics: tape-stats)
   data         Alpaca daily bars with a local cache, symbol catalog
   server       the engine's HTTP API and CLI
 ```
@@ -87,7 +125,11 @@ cargo run -p kestrel-server -- backtest examples/crypto-trend.json --start 2022-
 ```sh
 cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
-cd web && npm run typecheck && npm run lint
+cargo test --release -p kestrel-core --test protocol -- --ignored --nocapture   # false-positive rates
+cd web && npm run typecheck && npm run lint && npm test
 ```
 
 `docs/journal.md` is the build log: every decision, and the bugs and surprises along the way.
+
+The idea of describing a strategy in English and having an agent backtest it comes from
+[NexusTrade](https://nexustrade.io). Research and education only; nothing here is investment advice.

@@ -18,6 +18,7 @@
   /* Chart series, validated against the panel surface. */
   --color-series-strategy: #c98300;
   --color-series-benchmark: #4a8ad6;
+  --color-series-equal: #b8659b;
 
   --font-mono: var(--font-martian), ui-monospace, monospace;
   --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;

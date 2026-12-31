@@ -255,6 +255,12 @@ pub struct Buy {
     /// Dollars.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub amount: Option<f64>,
+    /// Which symbols get the free slots when more qualify than `risk.max_positions` allows.
+    /// Without it, slots go in alphabetical order.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rank_by: Option<Expr>,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub order: RankOrder,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -356,15 +362,36 @@ impl Strategy {
         max
     }
 
+    /// SHA-256 of the strategy's canonical JSON: keys sorted, defaults left out, symbols in
+    /// alphabetical order. The name and description are excluded because they don't change a
+    /// single trade, so renaming a strategy doesn't make it a new one.
+    pub fn hash(&self) -> String {
+        let mut s = self.clone();
+        s.name.clear();
+        s.description = None;
+        s.universe.symbols.sort();
+        // serde_json's map is a BTreeMap, so keys come out sorted.
+        let doc = serde_json::to_value(&s).expect("a strategy is serialisable");
+        crate::provenance::sha256_hex(doc.to_string().as_bytes())
+    }
+
     /// Visits every expression, including nested ones.
     pub fn visit_exprs(&self, f: &mut dyn FnMut(&Expr)) {
         for rule in &self.rules {
             visit_condition(&rule.when, f);
-            if let Action::Rebalance(r) = &rule.then {
-                visit_expr(&r.by, f);
-                if let Some(c) = &r.filter {
-                    visit_condition(c, f);
+            match &rule.then {
+                Action::Rebalance(r) => {
+                    visit_expr(&r.by, f);
+                    if let Some(c) = &r.filter {
+                        visit_condition(c, f);
+                    }
                 }
+                Action::Buy(b) => {
+                    if let Some(e) = &b.rank_by {
+                        visit_expr(e, f);
+                    }
+                }
+                Action::Sell(_) => {}
             }
         }
     }
@@ -398,14 +425,21 @@ pub fn visit_expr(e: &Expr, f: &mut dyn FnMut(&Expr)) {
     }
 }
 
+pub const EMA_WARMUP: usize = 8;
+pub const WILDER_WARMUP: usize = 15;
+
 fn series_lookback(s: &Series) -> usize {
     let offset = s.source().map_or(0, |(_, o)| o);
-    // Exponential indicators need a few periods to forget their seed; crossovers look one bar back.
+    // Exponential indicators never fully forget their seed, so a backtest that starts from years of
+    // history and a live decision that starts from a short window disagree unless both warm up long
+    // enough. These multiples shrink the seed's weight below one part in a million: an EMA decays
+    // by 1 - 2/(n+1) a bar, Wilder's smoothing (RSI, ATR) by 1 - 1/n.
     let bars = match s {
         Series::Sma(w) | Series::Highest(w) | Series::Lowest(w) | Series::VolumeSma(w) => w.period,
         Series::Return(w) | Series::Volatility(w) => w.period + 1,
-        Series::Ema(w) | Series::Rsi(w) | Series::Atr(w) => w.period * 3,
-        Series::Macd(m) => m.slow * 3 + m.signal,
+        Series::Ema(w) => w.period * EMA_WARMUP,
+        Series::Rsi(w) | Series::Atr(w) => w.period * WILDER_WARMUP + 1,
+        Series::Macd(m) => (m.slow + m.signal) * EMA_WARMUP,
         Series::Bollinger(b) => b.period,
         _ => 1,
     };

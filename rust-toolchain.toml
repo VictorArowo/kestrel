@@ -1,3 +1,4 @@
 [toolchain]
-channel = "stable"
+# Pinned so a new Rust release can't break CI or change results on its own.
+channel = "1.98.1"
 components = ["rustfmt", "clippy"]

@@ -1,197 +1,140 @@
-// One paper trading cycle: settle fills, ask the engine what each strategy wants after the latest
-// close, send those orders to Alpaca, and record equity. Safe to run as often as you like: each
-// portfolio decides once per bar, and a lease stops cycles overlapping.
+// One paper trading cycle. In order: finish orders an earlier cycle left in doubt, book fills,
+// apply splits and dividends, compare with Alpaca when that's due, then ask the engine what each
+// strategy wants after the latest close and send it. Safe to run as often as you like: each
+// portfolio decides once per bar, and a lease stops cycles overlapping. Safe to kill at any point:
+// see orders.ts.
 
-import { randomUUID } from "node:crypto";
-import { and, eq, inArray, lt } from "drizzle-orm";
-import { db, equitySnapshots, leases, orders, portfolios, strategies } from "@/db";
-import { type Book, type EngineOrder, engine } from "@/lib/engine";
-import { AlpacaError, alpaca } from "./alpaca";
-
-const LEASE = "paper-cycle";
-const LEASE_SECONDS = 600;
-const OPEN_STATUSES = ["new", "accepted", "pending_new", "partially_filled", "held", "accepted_for_bidding", "calculated"];
+import { and, eq, inArray, isNull, lt } from "drizzle-orm";
+import { db, equitySnapshots, orders, paperRuns, portfolios } from "@/db";
+import { type DecideResponse, engine } from "@/lib/engine";
+import { applyCorporateActions } from "./actions";
+import { DAY } from "./dates";
+import { resume, sendPlan, settle, UNFINISHED } from "./orders";
+import { clientOrderId, plan } from "./plan";
+import { type Reconciliation, reconcile, reconcileIsDue } from "./reconcile";
+import { acquire, type Lease, LeaseLost, transact } from "./store";
 
 export type CycleReport = {
+  /** Why the cycle didn't run. */
   skipped?: string;
   settled: number;
   decided: { portfolio: string; date: string; orders: number }[];
+  /** Splits and dividends booked. */
+  actions: string[];
+  /** Things worth knowing that didn't stop anything. */
+  notes: string[];
   errors: string[];
+  reconciled?: string;
 };
 
+const empty = (): CycleReport => ({ settled: 0, decided: [], actions: [], notes: [], errors: [] });
+
+/** How long after a bar completes to wait for symbols whose bar hasn't arrived. */
+const STALE_WAIT_HOURS = 2;
+
 export async function runCycle(): Promise<CycleReport> {
-  const holder = randomUUID();
-  if (!(await acquire(holder))) return { skipped: "another cycle is running", settled: 0, decided: [], errors: [] };
+  const lease = await acquire();
+  if (!lease) return { ...empty(), skipped: "another cycle is running" };
+  const report = empty();
+  const [run] = await db.insert(paperRuns).values({ startedAt: new Date() }).returning({ id: paperRuns.id });
   try {
-    const report: CycleReport = { settled: 0, decided: [], errors: [] };
-    report.settled = await settle(report.errors);
-    await decideAll(report);
-    return report;
+    const ctx = { lease, errors: report.errors };
+    await resume(ctx);
+    report.settled = await settle(ctx);
+    const unchecked = await applyCorporateActions(report);
+    if (await reconcileIsDue()) report.reconciled = (await reconcile(lease)).status;
+    await decideAll(lease, report, unchecked);
+  } catch (e) {
+    if (e instanceof LeaseLost) report.notes.push("another cycle took over, so this one stopped");
+    else report.errors.push((e as Error).message);
   } finally {
-    await db.delete(leases).where(and(eq(leases.name, LEASE), eq(leases.holder, holder)));
+    await db.update(paperRuns).set({ finishedAt: new Date(), report }).where(eq(paperRuns.id, run.id));
+    await db.delete(paperRuns).where(lt(paperRuns.startedAt, new Date(Date.now() - 30 * DAY * 1000)));
+    await lease.release();
+  }
+  return report;
+}
+
+/** Compares with Alpaca now, booking fills first so they don't show up as differences. */
+export async function reconcileNow(options?: { acceptCash?: boolean }): Promise<Reconciliation | null> {
+  const lease = await acquire();
+  if (!lease) return null;
+  try {
+    await settle({ lease, errors: [] });
+    return await reconcile(lease, options);
+  } finally {
+    await lease.release();
   }
 }
 
-/** Takes the lease if nobody holds it or the holder's has expired (a crashed cycle). */
-async function acquire(holder: string): Promise<boolean> {
-  const expiresAt = new Date(Date.now() + LEASE_SECONDS * 1000);
-  const rows = await db
-    .insert(leases)
-    .values({ name: LEASE, holder, expiresAt })
-    .onConflictDoUpdate({
-      target: leases.name,
-      set: { holder, expiresAt },
-      setWhere: lt(leases.expiresAt, new Date()),
-    })
-    .returning({ holder: leases.holder });
-  return rows[0]?.holder === holder;
-}
-
-/** Applies filled orders to their portfolio's book. */
-async function settle(errors: string[]): Promise<number> {
-  const open = await db.select().from(orders).where(eq(orders.status, "submitted"));
-  let settled = 0;
-  for (const o of open) {
-    try {
-      const remote = await alpaca.getOrder(o.alpacaOrderId!);
-      if (OPEN_STATUSES.includes(remote.status)) continue;
-      const qty = Number(remote.filled_qty);
-      const price = remote.filled_avg_price ? Number(remote.filled_avg_price) : null;
-      await db.transaction(async (tx) => {
-        if (qty > 0 && price) {
-          const p = await tx.query.portfolios.findFirst({ where: eq(portfolios.id, o.portfolioId) });
-          if (p) await tx.update(portfolios).set({ book: applyFill(p.book, o.symbol, o.side, qty, price, o.decidedT) }).where(eq(portfolios.id, p.id));
-        }
-        await tx
-          .update(orders)
-          .set({
-            status: qty > 0 ? "filled" : remote.status,
-            fillQty: qty || null,
-            fillPrice: price,
-            filledAt: remote.filled_at ? new Date(remote.filled_at) : null,
-          })
-          .where(eq(orders.id, o.id));
-      });
-      settled++;
-    } catch (e) {
-      errors.push(`settling ${o.symbol}: ${(e as Error).message}`);
+async function decideAll(lease: Lease, report: CycleReport, unchecked: Set<string>) {
+  const active = await db.select().from(portfolios).where(eq(portfolios.status, "active"));
+  for (const p of active) {
+    if (unchecked.has(p.id)) {
+      report.notes.push(`${p.name} hasn't decided: its stocks couldn't be checked for splits`);
+      continue;
     }
-  }
-  return settled;
-}
-
-export function applyFill(book: Book, symbol: string, side: string, qty: number, price: number, t: number): Book {
-  const positions = { ...book.positions };
-  const pos = positions[symbol];
-  if (side === "buy") {
-    const held = pos?.qty ?? 0;
-    positions[symbol] = {
-      qty: held + qty,
-      entry_price: pos ? (held * pos.entry_price + qty * price) / (held + qty) : price,
-      entry_t: pos?.entry_t ?? t,
-      entry_fees: pos?.entry_fees ?? 0,
-    };
-    return { cash: book.cash - qty * price, positions };
-  }
-  const remaining = (pos?.qty ?? 0) - qty;
-  if (remaining <= 1e-9) delete positions[symbol];
-  else positions[symbol] = { ...pos!, qty: remaining };
-  return { cash: book.cash + qty * price, positions };
-}
-
-async function decideAll(report: CycleReport) {
-  const active = await db
-    .select({ p: portfolios, spec: strategies.spec })
-    .from(portfolios)
-    .innerJoin(strategies, eq(portfolios.strategyId, strategies.id))
-    .where(eq(portfolios.status, "active"));
-
-  for (const { p, spec } of active) {
     try {
-      // Decide on a settled book only.
-      const inFlight = await db
-        .select({ id: orders.id })
-        .from(orders)
-        .where(and(eq(orders.portfolioId, p.id), inArray(orders.status, ["pending", "submitted"])));
-      if (inFlight.length) continue;
-
-      const d = await engine.decide(spec, p.book);
-      await db
-        .insert(equitySnapshots)
-        .values({ portfolioId: p.id, t: d.t, equity: d.equity })
-        .onConflictDoUpdate({ target: [equitySnapshots.portfolioId, equitySnapshots.t], set: { equity: d.equity } });
+      await lease.renew();
+      const d = await engine.decide(p.spec, p.book, { lastDecidedT: p.lastDecidedT });
+      const stale = d.stale ?? [];
+      if (stale.length) report.notes.push(`${p.name}: the latest bar is missing for ${stale.join(", ")}`);
       if (p.lastDecidedT != null && d.t <= p.lastDecidedT) continue;
-
-      const planned = plan(d.orders, p.book, d.equity, d.prices);
-      for (const o of planned) {
-        const [row] = await db
-          .insert(orders)
-          .values({
-            portfolioId: p.id,
-            symbol: o.symbol,
-            side: o.side,
-            intent: o.intent,
-            reason: o.reason,
-            decidedT: d.t,
-            qty: o.qty ?? null,
-            notional: o.notional ?? null,
-          })
-          .returning({ id: orders.id });
-        try {
-          const sent = await alpaca.submit({ clientOrderId: row.id, symbol: o.symbol, side: o.side, qty: o.qty, notional: o.notional });
-          await db.update(orders).set({ status: "submitted", alpacaOrderId: sent.id, submittedAt: new Date() }).where(eq(orders.id, row.id));
-        } catch (e) {
-          const message = e instanceof AlpacaError ? e.message : String(e);
-          await db.update(orders).set({ status: "rejected", error: message }).where(eq(orders.id, row.id));
-          report.errors.push(`${p.name} ${o.side} ${o.symbol}: ${message}`);
-        }
-      }
-      await db.update(portfolios).set({ lastDecidedT: d.t }).where(eq(portfolios.id, p.id));
-      report.decided.push({ portfolio: p.name, date: d.date, orders: planned.length });
+      // Orders for the next open can wait a little for a late bar. After that the rest go ahead.
+      if (stale.length && Date.now() / 1000 < d.t + DAY + STALE_WAIT_HOURS * 3600) continue;
+      await lease.renew();
+      const planned = await savePlan(p, d);
+      if (planned === null) continue;
+      report.decided.push({ portfolio: p.name, date: d.date, orders: planned });
+      if (planned) await sendPlan({ lease, errors: report.errors }, p.id, d.t);
     } catch (e) {
+      if (e instanceof LeaseLost) throw e;
       report.errors.push(`${p.name}: ${(e as Error).message}`);
     }
   }
 }
 
-type PlannedOrder = {
-  symbol: string;
-  side: "buy" | "sell";
-  qty?: number;
-  notional?: number;
-  intent: EngineOrder;
-  reason: string;
-};
-
 /**
- * Turns the engine's intents into Alpaca orders. Sells go first; buys are capped by the cash the
- * book will have once they fill, estimated at the last close.
+ * Saves everything a bar's decision produced in one transaction, before any of it is sent: the
+ * orders, that the bar is decided, and the equity it was decided on. So a bar is never decided
+ * twice, no order is forgotten, and equity is recorded once, before the decision's own fills can
+ * change it. Returns the number of orders to send, or null if the bar was already decided.
  */
-export function plan(intents: EngineOrder[], book: Book, equity: number, prices: Record<string, number | null>): PlannedOrder[] {
-  const sells: PlannedOrder[] = [];
-  const buys: PlannedOrder[] = [];
-  for (const o of intents) {
-    const price = prices[o.symbol] ?? null;
-    const held = book.positions[o.symbol]?.qty ?? 0;
-    if (o.type === "sell" && held > 0) {
-      sells.push({ symbol: o.symbol, side: "sell", qty: o.fraction >= 0.9999 ? held : held * o.fraction, intent: o, reason: o.reason });
-    } else if (o.type === "buy" && held === 0) {
-      buys.push({ symbol: o.symbol, side: "buy", notional: o.dollars, intent: o, reason: o.reason });
-    } else if (o.type === "target" && price) {
-      const diff = o.weight * equity - held * price;
-      if (Math.abs(diff) < Math.max(1, equity * 0.005)) continue;
-      if (diff > 0) buys.push({ symbol: o.symbol, side: "buy", notional: diff, intent: o, reason: o.reason });
-      else sells.push({ symbol: o.symbol, side: "sell", qty: Math.min(held, -diff / price), intent: o, reason: o.reason });
-    }
-  }
-  let cash = book.cash + sells.reduce((sum, s) => sum + (s.qty ?? 0) * (prices[s.symbol] ?? 0), 0);
-  const funded: PlannedOrder[] = [];
-  for (const b of buys) {
-    // Leave a little room for the open to gap up from the last close.
-    const notional = Math.min(b.notional!, cash * 0.995);
-    if (notional < 1) continue;
-    cash -= notional;
-    funded.push({ ...b, notional: Math.floor(notional * 100) / 100 });
-  }
-  return [...sells, ...funded];
+async function savePlan(p: typeof portfolios.$inferSelect, d: DecideResponse): Promise<number | null> {
+  return transact(async (tx) => {
+    const seen = p.lastDecidedT == null ? isNull(portfolios.lastDecidedT) : eq(portfolios.lastDecidedT, p.lastDecidedT);
+    const mine = await tx
+      .update(portfolios)
+      .set({ lastDecidedT: d.t, marks: { t: d.t, prices: d.prices, engineVersion: d.engine_version } })
+      .where(and(eq(portfolios.id, p.id), eq(portfolios.status, "active"), seen))
+      .returning({ id: portfolios.id });
+    if (!mine.length) return null;
+    await tx.insert(equitySnapshots).values({ portfolioId: p.id, t: d.t, equity: d.equity }).onConflictDoNothing();
+
+    const open = await tx
+      .select()
+      .from(orders)
+      .where(and(eq(orders.portfolioId, p.id), inArray(orders.status, [...UNFINISHED])));
+    const planned = plan(d.orders, p.book, d.equity, d.prices, { open, maxPositions: p.spec.risk?.max_positions });
+    if (!planned.length) return 0;
+    const sells = new Map(planned.filter((o) => o.side === "sell" && !o.skip).map((o) => [o.symbol, crypto.randomUUID()]));
+    await tx.insert(orders).values(
+      planned.map((o) => ({
+        id: o.side === "sell" && !o.skip ? sells.get(o.symbol)! : crypto.randomUUID(),
+        portfolioId: p.id,
+        symbol: o.symbol,
+        side: o.side,
+        intent: o.intent,
+        reason: o.reason,
+        decidedT: d.t,
+        status: o.skip ? ("skipped" as const) : ("planned" as const),
+        clientOrderId: o.skip ? null : clientOrderId(p.id, d.t, o.side, o.symbol),
+        fundedBy: o.fundedBy.length ? o.fundedBy.map((s) => sells.get(s)!) : null,
+        qty: o.qty ?? null,
+        notional: o.notional ?? null,
+        error: o.skip ?? null,
+      })),
+    );
+    return planned.filter((o) => !o.skip).length;
+  });
 }

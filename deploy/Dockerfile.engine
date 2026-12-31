@@ -3,6 +3,9 @@ FROM rust:1.98-bookworm AS build
 WORKDIR /src
 COPY rust-toolchain.toml Cargo.toml Cargo.lock ./
 COPY crates crates
+# Results record which engine made them. The image has no .git to ask.
+ARG KESTREL_COMMIT
+ENV KESTREL_COMMIT=$KESTREL_COMMIT
 RUN cargo build --release --locked -p kestrel-server
 
 FROM debian:bookworm-slim

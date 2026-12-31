@@ -1,6 +1,7 @@
 import { ownerOnly } from "@/lib/owner";
 import { eq } from "drizzle-orm";
-import { db, portfolios, strategies } from "@/db";
+import { db, strategies } from "@/db";
+import { deploy } from "@/paper/deploy";
 
 /** Deploys a saved strategy to a new paper portfolio. Only ever called from a user's click. */
 export async function POST(request: Request) {
@@ -13,9 +14,5 @@ export async function POST(request: Request) {
   }
   const s = await db.query.strategies.findFirst({ where: eq(strategies.id, strategyId) });
   if (!s) return Response.json({ error: "unknown strategy" }, { status: 404 });
-  const [row] = await db
-    .insert(portfolios)
-    .values({ strategyId, name: s.name, initialCash, book: { cash: initialCash, positions: {} } })
-    .returning({ id: portfolios.id });
-  return Response.json({ id: row.id });
+  return Response.json({ id: await deploy(s, initialCash) });
 }

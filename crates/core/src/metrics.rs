@@ -1,11 +1,11 @@
-//! Performance statistics from an equity curve and its closed trades.
+//! Performance statistics from an equity curve and its completed round trips.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::backtest::{Point, Trade};
 use crate::bar::DAY;
 
-#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Metrics {
     pub total_return_pct: f64,
     pub cagr_pct: f64,
@@ -18,12 +18,30 @@ pub struct Metrics {
     pub volatility_pct: f64,
     /// CAGR over the size of the max drawdown.
     pub calmar: f64,
+    /// Completed round trips. Positions still open are counted below, not here.
     pub trades: usize,
     pub win_rate_pct: Option<f64>,
     pub avg_trade_pct: Option<f64>,
     pub profit_factor: Option<f64>,
     /// Share of bars with any position open.
     pub exposure_pct: f64,
+    /// Positions still open at the end, and their profit so far including partial sells. The win
+    /// rate can't see these, so a strategy that sells winners and sits on losers shows up here.
+    pub open_positions: usize,
+    pub open_pnl: f64,
+}
+
+/// How many of these points make a year: about 252 for stocks, 365 for crypto.
+pub fn per_year(equity: &[Point]) -> f64 {
+    if equity.len() < 2 {
+        return 252.0;
+    }
+    let years = (equity[equity.len() - 1].t - equity[0].t) as f64 / (365.25 * DAY as f64);
+    if years > 0.05 {
+        (equity.len() - 1) as f64 / years
+    } else {
+        252.0
+    }
 }
 
 pub fn compute(equity: &[Point], trades: &[Trade], exposure: f64) -> Metrics {
@@ -37,11 +55,7 @@ pub fn compute(equity: &[Point], trades: &[Trade], exposure: f64) -> Metrics {
     }
     let (first, last) = (equity[0], equity[equity.len() - 1]);
     let years = (last.t - first.t) as f64 / (365.25 * DAY as f64);
-    let per_year = if years > 0.05 {
-        (equity.len() - 1) as f64 / years
-    } else {
-        252.0
-    };
+    let per_year = per_year(equity);
 
     m.total_return_pct = (last.v / first.v - 1.0) * 100.0;
     if years > 0.0 && last.v > 0.0 {

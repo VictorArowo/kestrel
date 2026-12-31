@@ -366,3 +366,106 @@ sit on the same disk for now; off-site backups are next.
   filters so the engine only rebuilds when `crates/` changes and the app only when `web/`
   does; run tests and builds in parallel.
 - **Off-site backups.** Nightly snapshots are on the same disk as the database.
+
+## 2026-12-31 · Paper trading that survives a crash
+
+An audit replayed the paper loop against a fake Alpaca and broke it in most of the ways a broker
+can. A crash while sending froze a portfolio without a word. A 502 on an order that had gone
+through was recorded as a rejection, so Alpaca held shares the book didn't. A cycle that outlived
+its lease booked a fill twice. Nothing was ever compared with Alpaca, so none of it would have
+been noticed. The loop has been rebuilt around that list.
+
+**Orders are a state machine now.** The whole plan for a bar, and the fact that the bar has been
+decided, are saved in one transaction before anything is sent:
+
+`planned → submitting → submitted → filled | partial | canceled | rejected | expired`
+
+with `unknown` for "we asked, and don't know if it happened". Only a definite 4xx counts as a
+rejection. Client order ids come from the portfolio, bar, side and symbol, so recovery is to ask
+Alpaca for that id: found, adopt it; absent, send it again under the same id while it can still make
+the open it was meant for (from Alpaca's own calendar, so weekends don't count), else expire it with
+a reason. Sending twice is harmless, because Alpaca refuses an id it has seen.
+
+**The book is the sum of a ledger.** Fills, fees, splits, dividends and corrections are appended,
+never edited, and one function applies them both live and when rebuilding.
+
+**The live portfolio was off by a coin fee.** Its book said 0.005854688 BTC; Alpaca held 0.00584005.
+The missing 0.000014638 is the 0.25% fee, which Alpaca takes out of the coin you buy rather than
+your cash. Selling everything would have been refused. The migration books the old fill as it was
+recorded, and the first reconciliation adds the fee as an adjustment anyone can see on the page.
+The difference is one billionth more than 0.25% works out to: Alpaca rounds up per execution, and
+that order filled in two. So reconciliation also runs after every crypto fill, because one billionth
+is enough to refuse a full exit.
+
+**Decisions worth remembering**
+- An unfinished order holds up its own symbol, not the portfolio. The skipped orders are recorded
+  with the reason. The cost: a monthly rule that comes due on that one bar is missed for that symbol.
+- A buy that needs a sale's proceeds isn't sent if the sale didn't get through.
+- Entry dates are now the day of the fill (New York for stocks, UTC for crypto), as in the backtest.
+  They used to be the day of the decision, which made `days_held` rules a day early.
+- Equity is written once per bar, from the book before that bar's decision. Points recorded before
+  this change can't be corrected.
+- Alerts are worked out from the database when asked for, so they still work when the loop is what
+  has stopped.
+- If splits can't be looked up, portfolios holding stocks wait. A wrong stop-loss costs more than a
+  late decision.
+- Assumed, not verified: Alpaca's paper account adjusts share counts for splits itself, and may not
+  pay dividends. The books credit them and reconciliation shows the gap.
+- Cash is compared by change since the first reconciliation, because the account holds more than
+  the portfolios were given.
+
+**The first tests on the web side** run the real cycle, database and migrations against the fake
+broker. One kills the process at every database call and request in a day and checks the day ends
+the same. Another runs sixty days with two portfolios, a split and a dividend, killing most cycles.
+Breaking the code on purpose confirmed they notice.
+
+## 2026-12-31 · A locked final test, and a verdict
+
+An audit found the uncomfortable thing: on random prices, trying four ideas and keeping the best
+validation score gave an average Sharpe of 0.60. The app was built to be honest, and its workflow
+still couldn't tell luck from skill, because the agent could look at the validation period as often
+as it liked.
+
+**The product is now a question:** is this idea worth pursuing? The server locks the last fifth of
+the history at the first backtest, counts every variant, and opens the window once. The rules for
+the verdict are in `verdict.rs` and `docs/method.md`.
+
+**Measured, not assumed.** A simulated researcher goes through the whole protocol on noise. One
+rule tested as written passes 0.4% of the time (2,000 runs); tuning 50 combinations passed 0 times
+in 600. With an edge planted, a clear one passes about half the time. Strict, but the alternative
+is what we had.
+
+**Engine fixes that moved numbers:**
+- Listing order used to decide who got the cash. One six-stock strategy returned anything from 117%
+  to 240% depending on how its symbols were typed. All 720 orderings now give the same answer.
+- A SPY/Bitcoin rotation skipped trades because the coin tried to buy on Saturday with money that
+  arrived on Monday: +75% became +113% once buys waited for their sales.
+- Live and backtest signals disagreed on 6% of RSI days because the live window was too short for
+  the smoothing to settle. With longer warm-up, 0 of about 12,700 signals differ on ten years of
+  real prices.
+- "Buy under $10" bought NVIDIA at a split-adjusted $1.71 and returned 13,079%. Price levels are now rejected
+  by tracking how each expression scales with the share price, so ratios, comparisons with zero and
+  dollar volume stay legal.
+- Holding the six stocks in our own example equally returned 32.9% a year. Every result now says so
+  beside SPY's 15.8%.
+
+**A leak we nearly kept:** the agent's market snapshot showed today's prices before the first
+backtest, so it could have picked symbols by how the locked window went. It now stops where
+research would end.
+
+## 2026-12-31 · What Kestrel is for
+
+An audit asked whether Kestrel could tell a good idea from a lucky one. It couldn't: on random prices,
+trying four ideas and keeping the best "validation" score gave an average Sharpe of 0.60. The two
+entries above are the answer to that, and they gave the project a purpose it can state in a line:
+**find out whether a trading idea is worth pursuing.**
+
+- **The split with tape.** Tape asks how much to trust a backtest. Kestrel asks what to do with an
+  idea. They now share one crate, `tape-stats`, pinned to a commit in `Cargo.toml`. Swapping it in for
+  the placeholder left every measured error rate unchanged.
+- **The live portfolio confirmed one bug.** Its book held 0.25% more bitcoin than Alpaca did, exactly
+  the fee Alpaca takes in coin. Selling everything would have been refused.
+- **Rehearsed before release:** the migration on a copy of the real database, and the real engine on
+  the live strategy and every saved one.
+- **Next:** run Kestrel's backtests through tape's engine as a second opinion, and compare fill by
+  fill. Tape can now do rotations; it still needs fees per instrument and orders sized at the open.

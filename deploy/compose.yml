@@ -1,23 +1,37 @@
 # Kestrel on one server. Lives at /opt/kestrel next to .env and data/; CI copies it there.
+#
+# Compose reads .env itself, and each service lists the variables it gets, so none holds another's
+# secrets. `:?` ones must be set: `docker compose up` stops before touching a running container if
+# they aren't. The ones without a value are optional: missing from .env, they stay unset in the
+# container too, rather than empty (an empty KESTREL_ENGINE_TOKEN would lock the web app out).
 services:
   engine:
     image: ghcr.io/victorarowo/kestrel-engine:latest
     restart: unless-stopped
-    env_file: .env
     environment:
-      KESTREL_ENGINE_HOST: 0.0.0.0
-      KESTREL_CACHE_DIR: /data/cache
+      - KESTREL_ENGINE_HOST=0.0.0.0
+      - KESTREL_CACHE_DIR=/data/cache
+      - APCA_API_KEY_ID=${APCA_API_KEY_ID:?set it in .env}
+      - APCA_API_SECRET_KEY=${APCA_API_SECRET_KEY:?set it in .env}
+      - APCA_DATA_FEED
+      - KESTREL_ENGINE_TOKEN
     volumes:
       - ./data:/data
 
   web:
     image: ghcr.io/victorarowo/kestrel-web:latest
     restart: unless-stopped
-    env_file: .env
     environment:
-      DATABASE_URL: file:/data/kestrel.db
-      KESTREL_ENGINE_URL: http://engine:7070
-      KESTREL_MIGRATE_ON_START: "1"
+      - DATABASE_URL=file:/data/kestrel.db
+      - KESTREL_ENGINE_URL=http://engine:7070
+      - KESTREL_MIGRATE_ON_START=1
+      - APCA_API_KEY_ID=${APCA_API_KEY_ID:?set it in .env}
+      - APCA_API_SECRET_KEY=${APCA_API_SECRET_KEY:?set it in .env}
+      - KESTREL_OWNER_TOKEN=${KESTREL_OWNER_TOKEN:?without it nobody can sign in}
+      - CRON_SECRET=${CRON_SECRET:?without it the paper trading loop is refused}
+      - KESTREL_ENGINE_TOKEN
+      - OPENAI_API_KEY
+      - KESTREL_AGENT_MODEL
     volumes:
       - ./data:/data
     depends_on:
@@ -27,7 +41,8 @@ services:
   paper:
     image: curlimages/curl:8.15.0
     restart: unless-stopped
-    env_file: .env
+    environment:
+      - CRON_SECRET=${CRON_SECRET:?without it the paper trading loop is refused}
     entrypoint:
       - /bin/sh
       - -c

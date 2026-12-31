@@ -22,5 +22,7 @@ tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "fs"
 tower-http = { version = "0.6", features = ["cors", "trace"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+# Statistics shared with tape. Pinned to a commit, so verdicts only change when we choose.
+tape-stats = { git = "https://github.com/VictorArowo/tape", rev = "25b685ef93e48fc6caeb98c48b5bdecade699b30" }
 kestrel-core = { path = "crates/core" }
 kestrel-data = { path = "crates/data" }
