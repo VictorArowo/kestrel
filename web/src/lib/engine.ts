@@ -146,7 +146,10 @@ export class EngineError extends Error {
   }
 }
 
-async function call<T>(path: string, init?: { body?: unknown; query?: Record<string, string> }): Promise<T> {
+async function call<T>(
+  path: string,
+  init?: { body?: unknown; query?: Record<string, string>; timeoutMs?: number },
+): Promise<T> {
   const url = new URL(path, ENGINE_URL);
   for (const [k, v] of Object.entries(init?.query ?? {})) url.searchParams.set(k, v);
   let res: Response;
@@ -159,8 +162,10 @@ async function call<T>(path: string, init?: { body?: unknown; query?: Record<str
       },
       body: init?.body === undefined ? undefined : JSON.stringify(init.body),
       cache: "no-store",
+      signal: init?.timeoutMs ? AbortSignal.timeout(init.timeoutMs) : undefined,
     });
-  } catch {
+  } catch (e) {
+    if ((e as Error).name === "TimeoutError") throw new EngineError(`the engine took longer than ${init!.timeoutMs! / 1000}s`, 504);
     throw new EngineError(`the engine isn't reachable at ${ENGINE_URL}; is \`kestrel serve\` running?`, 503);
   }
   const body = await res.json().catch(() => ({}));
@@ -183,8 +188,30 @@ export const engine = {
     objective?: string;
     top?: number;
   }) => call<OptimizeResponse>("/v1/optimize", { body: { ...body, end: body.end ?? undefined } }),
-  decide: (strategy: unknown, book: Book, asOf?: string) =>
-    call<DecideResponse>("/v1/decide", { body: { strategy, book, as_of: asOf } }),
+  /** `lastDecidedT` lets the engine catch up a schedule that came due while the loop was down. */
+  decide: (strategy: unknown, book: Book, opts: { asOf?: string; lastDecidedT?: number | null } = {}) =>
+    call<DecideResponse>("/v1/decide", {
+      body: { strategy, book, as_of: opts.asOf, last_decided_t: opts.lastDecidedT ?? undefined },
+      timeoutMs: 60_000,
+    }),
+  /** Splits and dividends with an ex-date in the period, both ends included. */
+  actions: (symbols: string[], start: string, end: string) =>
+    call<{ actions: CorporateAction[] }>("/v1/actions", { query: { symbols: symbols.join(","), start, end }, timeoutMs: 30_000 }).then(
+      (r) => r.actions,
+    ),
+  bars: (symbol: string, start: string) =>
+    call<{ bars: { t: number; c: number }[] }>("/v1/bars", { query: { symbol, start }, timeoutMs: 5_000 }).then((r) => r.bars),
+};
+
+export type CorporateAction = {
+  symbol: string;
+  kind: "split" | "dividend";
+  /** The ex-date, YYYY-MM-DD. */
+  date: string;
+  /** Splits: new shares per old one. */
+  ratio?: number;
+  /** Dividends. */
+  cash_per_share?: number;
 };
 
 export type DecideResponse = {
@@ -196,6 +223,9 @@ export type DecideResponse = {
   /** The book marked at that bar's closes. */
   equity: number;
   prices: Record<string, number | null>;
+  /** Symbols whose latest bar is older than it should be. */
+  stale?: string[];
+  engine_version?: string;
 };
 
 /** Keep charts light: at most `max` points, always including the last. */

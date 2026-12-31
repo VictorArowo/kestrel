@@ -13,12 +13,12 @@ type Db = LibSQLDatabase<typeof schema>;
 const globalForDb = globalThis as unknown as { db?: Db };
 
 function connect(): Client {
-  const client = createClient({ url: DATABASE_URL, authToken: process.env.DATABASE_AUTH_TOKEN });
-  if (DATABASE_URL.startsWith("file:")) {
-    // WAL lets the app and the paper trading loop read while the other writes; the timeout
-    // makes a writer wait for a lock instead of failing.
-    void client.executeMultiple("PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = ON;");
-  }
+  // The timeout makes a writer wait for a lock instead of failing. It has to be an option rather
+  // than a pragma: the client opens a new connection whenever a transaction is holding one, and a
+  // pragma would only reach the first. Foreign keys are on by default in libSQL.
+  const client = createClient({ url: DATABASE_URL, authToken: process.env.DATABASE_AUTH_TOKEN, timeout: 2000 });
+  // WAL lets the app and the paper trading loop read while the other writes. It's stored in the file.
+  if (DATABASE_URL.startsWith("file:")) void client.execute("PRAGMA journal_mode = WAL");
   return client;
 }
 
