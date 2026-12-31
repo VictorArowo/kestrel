@@ -14,7 +14,7 @@ rules, not the AI, give the verdict.
 > |---|---|
 > | ✓ Beats holding Bitcoin on data nobody had looked at | −3.6%, against −23.2% |
 > | ✗ Works across the research period | ahead in 2 of 4 stretches |
-> | ✗ Better than luck would manage in 4 tries | its lead over Bitcoin wasn't |
+> | ✗ Better than luck would manage in 4 tries | its lead over Bitcoin had a Sharpe of −0.47; luck alone would show 0.52 |
 > | ✗ The lead is large next to its uncertainty | 16% confidence in research; needs 95% |
 > | ✗ Enough trades to judge | 23 in research; needs 30 |
 
