@@ -6,9 +6,9 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::backtest::{BacktestResult, Side, daily_returns};
+use crate::backtest::{BacktestResult, Benchmark, Point, Side, daily_returns};
 use crate::eval::Market;
-use crate::metrics::{self, Metrics};
+use crate::metrics;
 use crate::strategy::Strategy;
 
 /// One-sided confidence needed to say a claim held up.
@@ -55,7 +55,7 @@ pub struct ClaimResult {
     pub alpha_pct: f64,
     pub alpha_ci95: [f64; 2],
     pub beta: f64,
-    /// Chance of an alpha this high if the true one is zero.
+    /// Chance of an alpha this high if the true one is zero, after as many tries as there were.
     pub p_value: f64,
     pub fills: usize,
     /// Share of the account in cash on an average day.
@@ -71,10 +71,27 @@ pub struct Summary {
     pub max_drawdown_pct: f64,
 }
 
-/// Judges a finished backtest. `cash` is the symbol of a Treasury bill fund: idle money earns its
-/// return, and ratios are measured above it, for the strategy and the benchmark alike.
-pub fn judge(r: &BacktestResult, market: &Market, cash: &str) -> Result<ClaimResult, String> {
-    let benchmark = r.benchmark.as_ref().ok_or("no benchmark data")?;
+/// Growth of 1, with idle cash earning the bill rate.
+#[derive(Debug, Clone, Serialize)]
+pub struct Curves {
+    pub strategy: Vec<Point>,
+    pub benchmark: Vec<Point>,
+}
+
+/// Judges a finished backtest against holding `benchmark`. `cash` is the symbol of a Treasury bill
+/// fund: idle money earns its return, and ratios are measured above it, for the strategy and the
+/// benchmark alike.
+///
+/// `tries` is how many versions have been looked at, this one included. The best of many looks good
+/// by luck, so the p-value becomes the chance that at least one of that many would do this well
+/// (Sidak's correction, which assumes the tries are independent and so errs on the strict side).
+pub fn judge(
+    r: &BacktestResult,
+    benchmark: &Benchmark,
+    market: &Market,
+    cash: &str,
+    tries: usize,
+) -> Result<(ClaimResult, Curves), String> {
     let bills: Vec<f64> = r
         .equity
         .windows(2)
@@ -107,17 +124,25 @@ pub fn judge(r: &BacktestResult, market: &Market, cash: &str) -> Result<ClaimRes
         tape_stats::sharpe(xs).map_or(0.0, |s| tape_stats::annualize_sharpe(s, per_year))
     };
     let summary = |returns: &[f64], above: &[f64]| {
-        let m = compound(r, returns);
-        Summary {
+        let curve = compound(&r.equity, returns);
+        let m = metrics::compute(&curve, &[], 1.0);
+        let summary = Summary {
             total_return_pct: m.total_return_pct,
             cagr_pct: m.cagr_pct,
             sharpe: sharpe(above),
             max_drawdown_pct: m.max_drawdown_pct,
-        }
+        };
+        (summary, curve)
     };
-    let (mine, theirs) = (summary(&strategy, &own), summary(&holding, &held));
-    let p_value = 1.0 - tape_stats::norm_cdf(model.alpha_t());
-    Ok(ClaimResult {
+    let ((mine, my_curve), (theirs, their_curve)) =
+        (summary(&strategy, &own), summary(&holding, &held));
+    let single = tape_stats::norm_cdf(model.alpha_t());
+    let p_value = if tries > 1 {
+        1.0 - single.powf(tries as f64)
+    } else {
+        1.0 - single
+    };
+    let result = ClaimResult {
         outcome: outcome(&mine, &theirs, model.alpha, p_value, r.fills.len()),
         start: r.start,
         end: r.end,
@@ -130,7 +155,12 @@ pub fn judge(r: &BacktestResult, market: &Market, cash: &str) -> Result<ClaimRes
         fills: r.fills.len(),
         cash_pct: idle.iter().sum::<f64>() / idle.len().max(1) as f64 * 100.0,
         warnings: r.warnings.clone(),
-    })
+    };
+    let curves = Curves {
+        strategy: my_curve,
+        benchmark: their_curve,
+    };
+    Ok((result, curves))
 }
 
 fn outcome(mine: &Summary, theirs: &Summary, alpha: f64, p: f64, fills: usize) -> Outcome {
@@ -164,13 +194,13 @@ fn idle_share(r: &BacktestResult) -> Vec<f64> {
         .collect()
 }
 
-fn compound(r: &BacktestResult, returns: &[f64]) -> Metrics {
-    let mut equity = r.equity.clone();
-    equity[0].v = 1.0;
+fn compound(dates: &[Point], returns: &[f64]) -> Vec<Point> {
+    let mut out = dates.to_vec();
+    out[0].v = 1.0;
     for (i, x) in returns.iter().enumerate() {
-        equity[i + 1].v = equity[i].v * (1.0 + x);
+        out[i + 1].v = out[i].v * (1.0 + x);
     }
-    metrics::compute(&equity, &[], 1.0)
+    out
 }
 
 #[cfg(test)]
@@ -221,7 +251,52 @@ mod tests {
         let mut cfg = BacktestConfig::new(T0, T0 + (n - 1) * DAY);
         cfg.slippage_bps = 0.0;
         let r = backtest::run(&s, &market, &cfg).unwrap();
-        judge(&r, &market, "BIL").unwrap()
+        judge(&r, r.benchmark.as_ref().unwrap(), &market, "BIL", 1)
+            .unwrap()
+            .0
+    }
+
+    #[test]
+    fn every_extra_try_raises_the_bar() {
+        let s = strategy::parse(
+            json!({"name":"winter","universe":{"symbols":["SPY"]},"rules":[
+            {"when":{"lte":[{"month":{}},6]},"then":{"buy":{"percent_of_portfolio":100}}},
+            {"when":{"gt":[{"month":{}},6]},"then":{"sell":{}}}]}),
+        )
+        .unwrap();
+        let market = market(500);
+        let cfg = BacktestConfig::new(T0, T0 + 499 * DAY);
+        let r = backtest::run(&s, &market, &cfg).unwrap();
+        let p = |tries| {
+            judge(&r, &r.equal_weight, &market, "BIL", tries)
+                .unwrap()
+                .0
+                .p_value
+        };
+        let once = p(1);
+        assert!((p(2) - (1.0 - (1.0 - once).powi(2))).abs() < 1e-12);
+        assert!(once > 0.0 && once < p(3) && p(3) < p(6), "{once}");
+    }
+
+    #[test]
+    fn curves_match_the_totals() {
+        let s = strategy::parse(
+            json!({"name":"hold","universe":{"symbols":["SPY"]},"rules":[
+            {"when":{"schedule":"daily"},"then":{"buy":{"percent_of_portfolio":100}}}]}),
+        )
+        .unwrap();
+        let market = market(400);
+        let cfg = BacktestConfig::new(T0, T0 + 399 * DAY);
+        let r = backtest::run(&s, &market, &cfg).unwrap();
+        let (result, curves) = judge(&r, &r.equal_weight, &market, "BIL", 1).unwrap();
+        for (curve, summary) in [
+            (&curves.strategy, &result.strategy),
+            (&curves.benchmark, &result.benchmark),
+        ] {
+            assert_eq!(curve.len(), r.equity.len());
+            let total = (curve.last().unwrap().v - 1.0) * 100.0;
+            assert!((total - summary.total_return_pct).abs() < 1e-9);
+        }
     }
 
     #[test]

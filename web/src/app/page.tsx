@@ -2,6 +2,7 @@ import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
 import { conversations, db, strategies, strategyResearch } from "@/db";
 import { NewStrategy } from "@/components/new-strategy";
+import { Tester } from "@/components/tester";
 import { StrategyTable } from "@/components/strategy-table";
 import { tally } from "@/lib/claims";
 import { ago } from "@/lib/format";
@@ -29,44 +30,48 @@ export default async function Home() {
 
   return (
     <div className="space-y-12">
-      <section className="max-w-[860px] pt-6">
+      <section className="pt-6">
         <h1 className="font-sans text-3xl sm:text-4xl leading-tight text-ink tracking-tight mb-2" style={{ fontStretch: "100%" }}>
-          Find out whether a trading idea is worth pursuing.
+          Does that trading strategy actually work?
         </h1>
-        <p className="text-xs text-dim mb-6 max-w-[70ch]">
-          Describe it in plain English. An AI agent turns it into rules and researches them on years of daily prices, but the most
-          recent stretch stays locked. Each idea gets one look at it, and fixed rules turn the result into a verdict: worth pursuing,
-          not proven or not worth pursuing. Most ideas aren&apos;t proven.
+        <p className="prose-agent !text-base text-dim mb-6">
+          Fill in the blanks. Kestrel runs it on real prices and tells you whether it beat simply holding, or just got lucky.
         </p>
-        <Link href="/claims" className="panel block p-4 mb-4 hover:border-line-strong group">
-          <p className="font-sans text-lg text-ink" style={{ fontStretch: "100%" }}>
-            {tally.total} famous trading strategies. {tally.heldUp === 0 ? "None" : tally.heldUp} held up.
-          </p>
-          <p className="text-xs text-dim mt-1">
-            The golden cross, RSI, sell in May and others, tested on the years after they were published.{" "}
-            <span className="text-amber group-hover:underline">See the results</span>
-          </p>
-        </Link>
+        <Tester lead />
+      </section>
+
+      <Link href="/claims" className="panel block p-4 hover:border-line-strong group">
+        <p className="font-sans text-lg text-ink" style={{ fontStretch: "100%" }}>
+          {tally.total} famous trading strategies. {tally.heldUp === 0 ? "None" : tally.heldUp} held up.
+        </p>
+        <p className="text-xs text-dim mt-1">
+          The golden cross, RSI, sell in May and others, tested on the years after they were published.{" "}
+          <span className="text-amber group-hover:underline">See the results</span>
+        </p>
+      </Link>
+
+      <section className="max-w-[860px]">
+        <h2 className="text-dim mb-1">Research an idea of your own</h2>
+        <p className="text-xs text-dim mb-4 max-w-[70ch]">
+          Describe it in plain English. An AI agent turns it into rules and researches them, but the most recent prices stay locked for one
+          final test, and fixed rules give the verdict.
+          {!owner && " Only the owner can run the agent, because each session costs money. These are recordings:"}
+        </p>
         {owner ? (
           <NewStrategy />
         ) : (
-          <div className="panel p-4">
-            <p className="text-xs text-dim mb-3">
-              This is a read-only demo. Watch the agent research an idea in one of these recorded sessions:
-            </p>
-            <ul className="space-y-1.5">
-              {recentChats.map((c) => (
-                <li key={c.id}>
-                  <Link href={`/chat/${c.id}`} className="font-sans text-ink hover:text-amber flex gap-2" style={{ fontStretch: "100%" }}>
-                    <span className="text-amber font-mono" aria-hidden>
-                      ▸
-                    </span>
-                    {c.title}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <ul className="space-y-1.5">
+            {recentChats.map((c) => (
+              <li key={c.id}>
+                <Link href={`/chat/${c.id}`} className="font-sans text-ink hover:text-amber flex gap-2" style={{ fontStretch: "100%" }}>
+                  <span className="text-amber font-mono" aria-hidden>
+                    ▸
+                  </span>
+                  {c.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
         )}
       </section>
 

@@ -9,7 +9,7 @@ const instrument = Instrument_Sans({ variable: "--font-instrument", subsets: ["l
 
 export const metadata: Metadata = {
   title: { default: "Kestrel", template: "%s · Kestrel" },
-  description: "Find out whether a trading idea is worth pursuing: an AI agent researches it, and a locked final test decides.",
+  description: "Does that trading strategy actually work? Fill in the blanks and see whether it beat simply holding, or just got lucky.",
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {

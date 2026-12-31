@@ -16,6 +16,9 @@ finding (bugs, surprising results, design choices). It's source material for a b
   (`evidence.rs`, meant to be swapped for a shared crate).
 - `crates/data`: Alpaca daily bars with a JSON cache in `data/cache`, symbol catalog.
 - `crates/server`: the `kestrel` binary: `serve` (HTTP API on :7070) and `backtest <file>`.
+- `claims/`: famous strategies tested after publication. Its rules were fixed before the run; don't edit them.
+- `web/src/lib/recipes.ts`, `web/src/app/api/test`: the public tester. It's open to anyone, so visitors only
+  ever send a recipe name and values, never rules.
 - `web/`: Next.js 16 app (UI, agent loop with the OpenAI Responses API via the `openai` SDK, SQLite via Drizzle and libSQL; the file is `data/kestrel.db`).
   Next 16 differs from older versions: read `web/node_modules/next/dist/docs/` before
   writing Next code (async `params`, `PageProps<'/route'>`, `RouteContext`).

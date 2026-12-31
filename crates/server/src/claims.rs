@@ -13,7 +13,7 @@ use serde_json::json;
 use crate::market;
 
 /// The Treasury bill fund that idle cash is assumed to sit in.
-const CASH: &str = "BIL";
+pub(crate) const CASH: &str = "BIL";
 
 pub async fn run(
     data: &DataClient,
@@ -44,7 +44,10 @@ pub async fn run(
             cfg.slippage_bps = slippage;
             cfg.crypto_fee_bps = crypto_fee;
             backtest::run(&c.strategy, &market, &cfg)
-                .and_then(|r| claims::judge(&r, &market, CASH))
+                .and_then(|r| {
+                    let held = r.benchmark.as_ref().ok_or("no benchmark data")?;
+                    Ok(claims::judge(&r, held, &market, CASH, 1)?.0)
+                })
                 .map_err(|e| anyhow::anyhow!("{}: {e}", c.id))
         };
         let defaults = BacktestConfig::new(0, 0);

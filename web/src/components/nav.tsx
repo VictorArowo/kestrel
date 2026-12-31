@@ -6,10 +6,11 @@ import { useEffect } from "react";
 
 const ITEMS = [
   { key: "1", href: "/", label: "home", match: (p: string) => p === "/" },
-  { key: "2", href: "/claims", label: "claims", match: (p: string) => p.startsWith("/claims") },
-  { key: "3", href: "/strategies", label: "strategies", match: (p: string) => p.startsWith("/strategies") },
-  { key: "4", href: "/portfolios", label: "portfolios", match: (p: string) => p.startsWith("/portfolios") },
-  { key: "5", href: "/chats", label: "chats", match: (p: string) => p.startsWith("/chat") },
+  { key: "2", href: "/test", label: "test", match: (p: string) => p.startsWith("/test") },
+  { key: "3", href: "/claims", label: "claims", match: (p: string) => p.startsWith("/claims") },
+  { key: "4", href: "/strategies", label: "strategies", match: (p: string) => p.startsWith("/strategies") },
+  { key: "5", href: "/portfolios", label: "portfolios", match: (p: string) => p.startsWith("/portfolios") },
+  { key: "6", href: "/chats", label: "chats", match: (p: string) => p.startsWith("/chat") },
 ];
 
 /** The function-key strip. Number keys jump between sections when you're not typing. */
@@ -62,7 +63,7 @@ export function Nav({ owner }: { owner: boolean }) {
             </>
           ) : (
             <>
-              <span className="hidden sm:inline">read-only demo · </span>sign in
+              sign in
             </>
           )}
         </Link>

@@ -20,8 +20,19 @@ rules, not the AI, give the verdict.
 
 A chart would have shown a strategy that lost 4% while Bitcoin lost 23%, and called it a winner.
 
-[**See it working**](https://kestrel.victorarowo.com). The live site is a read-only demo with recorded
-research sessions.
+## Try it
+
+[**kestrel.victorarowo.com**](https://kestrel.victorarowo.com) lets anyone test a strategy, with no sign-in.
+Fill in a sentence like "Hold *NVDA* while its *50*-day average is above its *200*-day average", and it
+runs on real prices for any US stock, fund or major coin. It tells you whether the strategy beat simply
+holding, or just got lucky, and gives you a link to share.
+
+It keeps count of how many versions you've tried. The best of ten looks good by luck, so each new one has
+more to prove. If you picked a strategy because you'd seen it work, set the start date to when you first
+heard of it.
+
+The AI agent, which takes ideas in plain English, is for the site's owner, because every session costs
+money. Visitors can watch recordings.
 
 ## Do famous strategies still work?
 

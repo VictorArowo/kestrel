@@ -11,6 +11,7 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 use chrono::{Duration, NaiveDate, Utc};
 use kestrel_core::backtest::{self, BacktestConfig, Book};
+use kestrel_core::claims;
 use kestrel_core::eval::Evaluator;
 use kestrel_core::optimize::{self, OptimizeSpec};
 use kestrel_core::provenance::engine_version;
@@ -23,6 +24,7 @@ use kestrel_data::{CorporateAction, DataClient, Kind, date_of, day_start};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
+use crate::claims::CASH;
 use crate::market;
 
 #[derive(Clone)]
@@ -42,6 +44,7 @@ pub fn router(state: AppState) -> Router {
         .route("/v1/optimize", post(run_optimize))
         .route("/v1/final-test", post(run_final_test))
         .route("/v1/decide", post(run_decide))
+        .route("/v1/claim", post(run_claim))
         .layer(middleware::from_fn(require_token));
     Router::new()
         .route(
@@ -418,6 +421,93 @@ async fn run_backtest(
 }
 
 #[derive(Deserialize)]
+struct ClaimRequest {
+    strategy: Value,
+    /// First day wanted. Later if the symbols need more history first.
+    start: String,
+    /// How many versions have been tried, this one included.
+    #[serde(default = "one")]
+    tries: usize,
+}
+
+fn one() -> usize {
+    1
+}
+
+/// Tests rules as they stand on everything since `start`, against holding the same symbols. No
+/// tuning and no holdout: see `kestrel_core::claims`.
+async fn run_claim(State(st): State<AppState>, Json(req): Json<ClaimRequest>) -> ApiResult<Value> {
+    let (s, _) = parse_strategy(req.strategy)?;
+    let end = yesterday();
+    let wanted = parse_date(&req.start)?;
+    let market = market::for_strategy(&st.data, &s, CASH, wanted, end, 0)
+        .await
+        .map_err(|e| match unknown_symbol(&e.to_string(), &s.symbols()) {
+            // Alpaca answered and has nothing: the visitor's typo, not our outage.
+            Some(sym) => ApiError::bad_request(format!(
+                "there's no price history for {sym}; check the symbol"
+            )),
+            None => e.into(),
+        })?;
+    // Every symbol has to be warmed up on day one, or a young one would sit out and look cautious.
+    let ready = s
+        .symbols()
+        .iter()
+        .map(|sym| {
+            let bars = market.bars(sym).unwrap_or(&[]);
+            bars.get(s.lookback().min(MAX_WARMUP))
+                .map(|b| b.t)
+                .ok_or_else(|| {
+                    ApiError::bad_request(format!(
+                        "{sym} doesn't have enough history for these rules"
+                    ))
+                })
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    let first = ready
+        .into_iter()
+        .fold(day_start(wanted), |latest, t| latest.max(t));
+    let last = day_start(end);
+    if last - first < 365 * 86_400 {
+        return Err(ApiError::bad_request(
+            "there's less than a year of data to test on; pick an earlier date or symbols with more history",
+        ));
+    }
+    let description = english::describe(&s);
+    let (result, curves) = tokio::task::spawn_blocking(move || {
+        let r = backtest::run(&s, &market, &BacktestConfig::new(first, last))?;
+        claims::judge(&r, &r.equal_weight, &market, CASH, req.tries.clamp(1, 1000))
+    })
+    .await
+    .map_err(|e| ApiError::bad_request(e.to_string()))?
+    .map_err(ApiError::bad_request)?;
+    Ok(Json(
+        json!({ "description": description, "result": result, "curves": curves }),
+    ))
+}
+
+/// The symbol a data error is about, if it means that symbol doesn't exist.
+fn unknown_symbol(error: &str, symbols: &[String]) -> Option<String> {
+    let missing = error.starts_with("no data for ") || error.contains("invalid symbol");
+    missing
+        .then(|| {
+            symbols
+                .iter()
+                .find(|sym| {
+                    error
+                        .split(|c: char| !(c.is_ascii_alphanumeric() || "./-".contains(c)))
+                        .any(|word| word == sym.as_str())
+                })
+                .cloned()
+        })
+        .flatten()
+}
+
+/// Bars of history a symbol needs before the test starts. Slow-forgetting indicators ask for more
+/// than some symbols have, and a year is plenty for what's left of their starting value to fade.
+const MAX_WARMUP: usize = 252;
+
+#[derive(Deserialize)]
 struct OptimizeRequest {
     #[serde(flatten)]
     backtest: BacktestRequest,
@@ -602,4 +692,29 @@ async fn run_decide(
     .await
     .map_err(|e| ApiError::bad_request(e.to_string()))?;
     Ok(Json(result))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_typo_is_told_apart_from_an_outage() {
+        let symbols = ["SPY".to_string(), "ZZZZ".to_string()];
+        let about = |e: &str| unknown_symbol(e, &symbols);
+        assert_eq!(
+            about("no data for ZZZZ between 2016-01-01 and 2026-12-30; check the symbol"),
+            Some("ZZZZ".into())
+        );
+        assert_eq!(
+            about("Alpaca returned 400: invalid symbol: ZZZZ"),
+            Some("ZZZZ".into())
+        );
+        assert_eq!(about("Alpaca returned 500 for ZZZZ"), None);
+        // One of ours is missing: that's an outage.
+        assert_eq!(
+            about("no data for BIL between 2016-01-01 and 2026-12-30"),
+            None
+        );
+    }
 }

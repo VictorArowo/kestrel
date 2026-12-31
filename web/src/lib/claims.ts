@@ -2,24 +2,14 @@
 // claims/README.md has the method, which was committed before the tests were run.
 
 import data from "@/data/claims.json";
+import type { ClaimOutcome } from "@/lib/engine";
 
-export type Outcome = "held_up" | "cant_tell" | "fell_short";
-type Summary = { total_return_pct: number; cagr_pct: number; sharpe: number; max_drawdown_pct: number };
+export type Outcome = ClaimOutcome["outcome"];
 
 export type ClaimResult = {
   claim: { id: string; name: string; claim: string; source: string; published: string; start: string; benchmark: string; differences: string[] };
   rules: string[];
-  result: {
-    outcome: Outcome;
-    strategy: Summary;
-    benchmark: Summary;
-    /** Yearly return beyond what its exposure to the benchmark explains. */
-    alpha_pct: number;
-    alpha_ci95: [number, number];
-    p_value: number;
-    fills: number;
-    cash_pct: number;
-  };
+  result: ClaimOutcome;
 };
 
 export const claims = (data.results as unknown as ClaimResult[]).toSorted((a, b) => b.result.alpha_pct - a.result.alpha_pct);

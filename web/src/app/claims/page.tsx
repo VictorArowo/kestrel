@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { Range } from "@/components/range";
 import { type ClaimResult, claims, OUTCOME, tally, testedTo } from "@/lib/claims";
 import { num, pct } from "@/lib/format";
 
@@ -24,6 +26,12 @@ export default function Claims() {
           <p>
             {tally.earnedLess} of {tally.total} earned less than simply holding, and {tally.worseRatio} earned less for the risk they took. What most of
             them did deliver is a smoother ride: {tally.smallerFall} had a worst fall at least 10 points smaller.
+          </p>
+          <p>
+            <Link href="/test" className="text-amber hover:underline">
+              Test one yourself
+            </Link>
+            , with your own symbols and settings.
           </p>
         </div>
       </section>
@@ -103,7 +111,9 @@ function Row({ c }: { c: ClaimResult }) {
         <div className={`text-right lg:text-left ${r.outcome === "cant_tell" ? "text-dim" : "text-ink"}`}>{OUTCOME[r.outcome]}</div>
         <Pair label="a year" mine={pct(r.strategy.cagr_pct)} theirs={pct(r.benchmark.cagr_pct)} />
         <Pair label="worst fall" mine={pct(r.strategy.max_drawdown_pct, 0)} theirs={pct(r.benchmark.max_drawdown_pct, 0)} right />
-        <Range low={low} mid={r.alpha_pct} high={high} />
+        <div className="col-span-2 lg:col-span-1">
+          <Range low={low} mid={r.alpha_pct} high={high} {...SCALE} />
+        </div>
       </summary>
       <div className="pb-5 pl-4 grid lg:grid-cols-2 gap-x-10 gap-y-4">
         <div className="prose-agent !text-sm !leading-6">
@@ -155,19 +165,4 @@ function Line({ name, a, b }: { name: string; a: string; b: string }) {
 }
 
 /** Wide enough for every range in the data, so nothing is cut off. */
-const MIN = -30;
-const MAX = 20;
-const at = (x: number) => ((x - MIN) / (MAX - MIN)) * 100;
-
-function Range({ low, mid, high }: { low: number; mid: number; high: number }) {
-  return (
-    <div className="col-span-2 lg:col-span-1 flex items-center gap-4">
-      <svg className="flex-1 h-5 min-w-0" role="img" aria-label={`${pct(mid)} a year, somewhere between ${pct(low)} and ${pct(high)}`}>
-        <line x1={`${at(0)}%`} x2={`${at(0)}%`} y1="0" y2="20" stroke="var(--color-dim)" strokeWidth="1" strokeDasharray="2 2" />
-        <line x1={`${at(low)}%`} x2={`${at(high)}%`} y1="10" y2="10" stroke="var(--color-series-strategy)" strokeWidth="2" opacity="0.55" />
-        <circle cx={`${at(mid)}%`} cy="10" r="4" fill="var(--color-series-strategy)" />
-      </svg>
-      <span className="w-14 text-right text-xs text-ink">{pct(mid)}</span>
-    </div>
-  );
-}
+const SCALE = { min: -30, max: 20 };

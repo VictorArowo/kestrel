@@ -485,5 +485,21 @@ same 34% as holding.
   were, and bills paid 2.4% a year over the test.
 - **A result this lopsided looked like a bug,** so nine were rebuilt in Python from scratch. All matched.
 - **New in the rules:** `month`, for calendar strategies.
-- **Next, if people care about the page:** let visitors submit a claim, with a spending cap.
+- **Next:** let visitors test strategies themselves.
 
+## 2026-12-31 · No longer a read-only demo
+
+A page of results is still something to look at. Now anyone can test a strategy on the front page.
+
+- **No AI, so no cost per use.** Seven well-known strategies are written as sentences with blanks.
+  Visitors send a name and a few values, and the server builds the rules, so nothing else can be run.
+  Answers take milliseconds, or a second or three for a symbol nobody has asked for.
+- **It counts your tries.** Trying settings until one works is how people fool themselves, so the p-value
+  is corrected for every version tried in the tab. It's an honour system: a new tab starts again.
+- **"Holding" means holding the same thing.** A strategy on NVDA is compared with NVDA, not SPY. Otherwise
+  picking a stock that went up would look like skill.
+- **Any US ticker.** The first version only took the 113 in the catalog, and the first thing I typed was
+  one it didn't have.
+- **Limits, because it's one small server:** 20 tests a minute each, two at a time, and 30 new symbols a
+  minute between everyone, since paper trading shares the data allowance. Nothing is stored.
+- **Next:** plain-English ideas from visitors, which do need the AI, behind a daily spending cap.

@@ -247,6 +247,30 @@ export type CorporateAction = {
   cash_per_share?: number;
 };
 
+export type ClaimSummary = { total_return_pct: number; cagr_pct: number; sharpe: number; max_drawdown_pct: number };
+
+export type ClaimOutcome = {
+  outcome: "held_up" | "cant_tell" | "fell_short";
+  start: number;
+  end: number;
+  strategy: ClaimSummary;
+  benchmark: ClaimSummary;
+  /** Yearly return beyond what its exposure to the benchmark explains. */
+  alpha_pct: number;
+  alpha_ci95: [number, number];
+  beta: number;
+  p_value: number;
+  fills: number;
+  cash_pct: number;
+};
+
+export type ClaimResponse = {
+  description: string[];
+  result: ClaimOutcome;
+  /** Growth of 1. */
+  curves: { strategy: Point[]; benchmark: Point[] };
+};
+
 export type SymbolInfo = { symbol: string; name: string; kind: "stock" | "etf" | "crypto"; sector: string };
 
 export type Snapshot = {
@@ -337,8 +361,14 @@ async function call<T>(
 }
 
 export const engine = {
-  symbols: (q: string, kind?: string) =>
-    call<{ symbols: SymbolInfo[] }>("/v1/symbols", { query: { q, ...(kind ? { kind } : {}) } }).then((r) => r.symbols),
+  symbols: (q: string, kind?: string, limit?: number) =>
+    call<{ symbols: SymbolInfo[] }>("/v1/symbols", {
+      query: { q, ...(kind ? { kind } : {}), ...(limit ? { limit: String(limit) } : {}) },
+      timeoutMs: 10_000,
+    }).then((r) => r.symbols),
+  /** Tests rules as they stand against holding the same symbols. `tries` counts versions looked at. */
+  claim: (strategy: unknown, start: string, tries: number) =>
+    call<ClaimResponse>("/v1/claim", { body: { strategy, start, tries }, timeoutMs: 30_000 }),
   /** Conditions as of `end`, by default the last completed day. */
   snapshot: (symbol: string, end?: string) => call<Snapshot>("/v1/snapshot", { query: { symbol, ...(end ? { end } : {}) } }),
   /** Splits a span into a research period and a window kept for the final test. */
