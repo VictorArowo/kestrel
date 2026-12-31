@@ -48,7 +48,7 @@ pub fn describe(s: &Strategy) -> Vec<String> {
 pub fn action(a: &Action) -> String {
     match a {
         Action::Buy(b) => {
-            if let Some(p) = b.percent_of_portfolio {
+            let mut s = if let Some(p) = b.percent_of_portfolio {
                 format!("buy {}% of the portfolio", num(p))
             } else if let Some(p) = b.percent_of_cash {
                 format!("buy with {}% of cash", num(p))
@@ -56,7 +56,15 @@ pub fn action(a: &Action) -> String {
                 format!("buy ${}", money(a))
             } else {
                 "buy".into()
+            };
+            if let Some(by) = &b.rank_by {
+                let which = match b.order {
+                    RankOrder::Highest => "highest",
+                    RankOrder::Lowest => "lowest",
+                };
+                s.push_str(&format!(" ({which} {} first)", expr(by)));
             }
+            s
         }
         Action::Sell(s) => match s.percent_of_position {
             Some(p) if p < 100.0 => format!("sell {}% of the position", num(p)),

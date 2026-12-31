@@ -3,11 +3,15 @@
 
 pub mod backtest;
 pub mod bar;
+pub mod decide;
 pub mod english;
 pub mod eval;
+pub mod evidence;
 pub mod indicators;
 pub mod metrics;
 pub mod optimize;
+pub mod provenance;
+pub mod rng;
 pub mod strategy;
 pub mod validate;
 
