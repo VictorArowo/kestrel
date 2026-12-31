@@ -1,5 +1,13 @@
 kestrel.victorarowo.com {
 	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Content-Security-Policy "frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
+		Referrer-Policy strict-origin-when-cross-origin
+		-X-Powered-By
+	}
 	# The agent streams its work as server-sent events; flush them straight through.
 	reverse_proxy web:3000 {
 		flush_interval -1

@@ -4,10 +4,18 @@
 # secrets. `:?` ones must be set: `docker compose up` stops before touching a running container if
 # they aren't. The ones without a value are optional: missing from .env, they stay unset in the
 # container too, rather than empty (an empty KESTREL_ENGINE_TOKEN would lock the web app out).
+# No process can gain privileges it didn't start with. The memory limits stop one container from
+# starving the rest: normal use is well under 100 MB each.
+x-hardened: &hardened
+  security_opt:
+    - no-new-privileges:true
+
 services:
   engine:
     image: ghcr.io/victorarowo/kestrel-engine:latest
     restart: unless-stopped
+    <<: *hardened
+    mem_limit: 1g
     environment:
       - KESTREL_ENGINE_HOST=0.0.0.0
       - KESTREL_CACHE_DIR=/data/cache
@@ -21,6 +29,8 @@ services:
   web:
     image: ghcr.io/victorarowo/kestrel-web:latest
     restart: unless-stopped
+    <<: *hardened
+    mem_limit: 768m
     environment:
       - DATABASE_URL=file:/data/kestrel.db
       - KESTREL_ENGINE_URL=http://engine:7070
@@ -41,6 +51,8 @@ services:
   paper:
     image: curlimages/curl:8.15.0
     restart: unless-stopped
+    <<: *hardened
+    mem_limit: 64m
     environment:
       - CRON_SECRET=${CRON_SECRET:?without it the paper trading loop is refused}
     entrypoint:
@@ -59,6 +71,8 @@ services:
   caddy:
     image: caddy:2
     restart: unless-stopped
+    <<: *hardened
+    mem_limit: 256m
     ports:
       - "80:80"
       - "443:443"
