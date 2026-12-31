@@ -16,10 +16,11 @@ import { pct } from "@/lib/format";
 
 const STRATEGY = "#c98300";
 const BENCHMARK = "#4a8ad6";
+const EQUAL_WEIGHT = "#b8659b";
 
-type Readout = { t: number; strategy: number | null; benchmark: number | null };
+type Readout = { t: number; strategy: number | null; benchmark: number | null; own: number | null };
 
-/** Both curves as percent return from the first point, on one axis. */
+/** Curves as percent return from the first point, on one axis. */
 function toReturns(points: Point[]) {
   const base = points[0]?.v ?? 1;
   return points.map((p) => ({ time: p.t as UTCTimestamp, value: (p.v / base - 1) * 100 }));
@@ -29,20 +30,25 @@ export function EquityChart({
   equity,
   benchmark,
   benchmarkLabel,
+  equalWeight,
   height = 280,
 }: {
   equity: Point[];
   benchmark?: Point[] | null;
   benchmarkLabel?: string;
+  /** The strategy's own symbols held equally. */
+  equalWeight?: Point[] | null;
   height?: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const strategyData = toReturns(equity);
   const benchmarkData = benchmark ? toReturns(benchmark) : [];
+  const ownData = equalWeight ? toReturns(equalWeight) : [];
   const last: Readout = {
     t: equity.at(-1)?.t ?? 0,
     strategy: strategyData.at(-1)?.value ?? null,
     benchmark: benchmarkData.at(-1)?.value ?? null,
+    own: ownData.at(-1)?.value ?? null,
   };
   const [readout, setReadout] = useState<Readout | null>(null);
 
@@ -81,6 +87,17 @@ export function EquityChart({
       });
       bench.setData(benchmarkData);
     }
+    let own: ISeriesApi<"Line"> | null = null;
+    if (ownData.length) {
+      own = chart.addSeries(LineSeries, {
+        color: EQUAL_WEIGHT,
+        lineWidth: 2,
+        lineStyle: LineStyle.Dashed,
+        priceLineVisible: false,
+        lastValueVisible: false,
+      });
+      own.setData(ownData);
+    }
     const strat = chart.addSeries(LineSeries, {
       color: STRATEGY,
       lineWidth: 2,
@@ -95,12 +112,13 @@ export function EquityChart({
       if (!param.time) return setReadout(null);
       const s = param.seriesData.get(strat) as { value?: number } | undefined;
       const b = bench ? (param.seriesData.get(bench) as { value?: number } | undefined) : undefined;
-      setReadout({ t: param.time as number, strategy: s?.value ?? null, benchmark: b?.value ?? null });
+      const o = own ? (param.seriesData.get(own) as { value?: number } | undefined) : undefined;
+      setReadout({ t: param.time as number, strategy: s?.value ?? null, benchmark: b?.value ?? null, own: o?.value ?? null });
     });
     return () => chart.remove();
     // The data arrays are rebuilt each render; the chart only needs to follow the inputs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [equity, benchmark]);
+  }, [equity, benchmark, equalWeight]);
 
   const shown = readout ?? last;
   return (
@@ -117,6 +135,12 @@ export function EquityChart({
             {benchmarkLabel ?? "benchmark"} <span className="text-ink">{pct(shown.benchmark)}</span>
           </span>
         )}
+        {ownData.length > 0 && (
+          <span className="flex items-center gap-1.5">
+            <i className="inline-block w-3 border-t-2 border-dashed" style={{ borderColor: EQUAL_WEIGHT }} aria-hidden />
+            equal weight <span className="text-ink">{pct(shown.own)}</span>
+          </span>
+        )}
       </figcaption>
       <div
         ref={ref}
@@ -124,7 +148,7 @@ export function EquityChart({
         role="img"
         aria-label={`Cumulative return: strategy ${pct(last.strategy)}${
           benchmarkData.length ? `, ${benchmarkLabel ?? "benchmark"} ${pct(last.benchmark)}` : ""
-        }`}
+        }${ownData.length ? `, equal weight ${pct(last.own)}` : ""}`}
       />
     </figure>
   );

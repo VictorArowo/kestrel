@@ -58,13 +58,13 @@ export function NewStrategy() {
               e.currentTarget.form?.requestSubmit();
             }
           }}
-          placeholder="Describe a strategy in plain English"
-          aria-label="Describe a strategy"
+          placeholder="Describe a trading idea in plain English"
+          aria-label="Describe a trading idea"
           className="flex-1 resize-none bg-transparent outline-none font-sans text-lg leading-7 text-ink placeholder:text-faint"
           style={{ fontStretch: "100%" }}
         />
         <button type="submit" className="btn btn-primary mt-0.5" disabled={busy || !text.trim()}>
-          {busy ? "Starting" : "Build it"}
+          {busy ? "Starting" : "Test it"}
         </button>
       </form>
       {error && <p className="mt-2 text-xs text-down">{error}</p>}
