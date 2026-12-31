@@ -366,3 +366,55 @@ sit on the same disk for now; off-site backups are next.
   filters so the engine only rebuilds when `crates/` changes and the app only when `web/`
   does; run tests and builds in parallel.
 - **Off-site backups.** Nightly snapshots are on the same disk as the database.
+
+## 2026-12-31 · Paper trading that survives a crash
+
+An audit replayed the paper loop against a fake Alpaca and broke it in most of the ways a broker
+can. A crash while sending froze a portfolio without a word. A 502 on an order that had gone
+through was recorded as a rejection, so Alpaca held shares the book didn't. A cycle that outlived
+its lease booked a fill twice. Nothing was ever compared with Alpaca, so none of it would have
+been noticed. The loop has been rebuilt around that list.
+
+**Orders are a state machine now.** The whole plan for a bar, and the fact that the bar has been
+decided, are saved in one transaction before anything is sent:
+
+`planned → submitting → submitted → filled | partial | canceled | rejected | expired`
+
+with `unknown` for "we asked, and don't know if it happened". Only a definite 4xx counts as a
+rejection. Client order ids come from the portfolio, bar, side and symbol, so recovery is to ask
+Alpaca for that id: found, adopt it; absent, send it again under the same id while it can still make
+the open it was meant for (from Alpaca's own calendar, so weekends don't count), else expire it with
+a reason. Sending twice is harmless, because Alpaca refuses an id it has seen.
+
+**The book is the sum of a ledger.** Fills, fees, splits, dividends and corrections are appended,
+never edited, and one function applies them both live and when rebuilding.
+
+**The live portfolio was off by a coin fee.** Its book said 0.005854688 BTC; Alpaca held 0.00584005.
+The missing 0.000014638 is the 0.25% fee, which Alpaca takes out of the coin you buy rather than
+your cash. Selling everything would have been refused. The migration books the old fill as it was
+recorded, and the first reconciliation adds the fee as an adjustment anyone can see on the page.
+The difference is one billionth more than 0.25% works out to: Alpaca rounds up per execution, and
+that order filled in two. So reconciliation also runs after every crypto fill, because one billionth
+is enough to refuse a full exit.
+
+**Decisions worth remembering**
+- An unfinished order holds up its own symbol, not the portfolio. The skipped orders are recorded
+  with the reason. The cost: a monthly rule that comes due on that one bar is missed for that symbol.
+- A buy that needs a sale's proceeds isn't sent if the sale didn't get through.
+- Entry dates are now the day of the fill (New York for stocks, UTC for crypto), as in the backtest.
+  They used to be the day of the decision, which made `days_held` rules a day early.
+- Equity is written once per bar, from the book before that bar's decision. Points recorded before
+  this change can't be corrected.
+- Alerts are worked out from the database when asked for, so they still work when the loop is what
+  has stopped.
+- If splits can't be looked up, portfolios holding stocks wait. A wrong stop-loss costs more than a
+  late decision.
+- Assumed, not verified: Alpaca's paper account adjusts share counts for splits itself, and may not
+  pay dividends. The books credit them and reconciliation shows the gap.
+- Cash is compared by change since the first reconciliation, because the account holds more than
+  the portfolios were given.
+
+**The first tests on the web side** run the real cycle, database and migrations against the fake
+broker. One kills the process at every database call and request in a day and checks the day ends
+the same. Another runs sixty days with two portfolios, a split and a dividend, killing most cycles.
+Breaking the code on purpose confirmed they notice.

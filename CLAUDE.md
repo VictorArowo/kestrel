@@ -28,6 +28,7 @@ cargo run -p kestrel-server -- serve
 cargo run -p kestrel-server -- backtest examples/crypto-trend.json --start 2022-01-01
 cd web && npm run dev -- -p 3100   # the app (3000 is taken by another project)
 cd web && npm run paper            # paper trading loop; `-- --once` for a single cycle
+cd web && npm test                 # paper trading against a fake Alpaca and engine; no keys, no network
 cd web && npm run typecheck && npm run lint
 ```
 
@@ -48,8 +49,32 @@ an A record in Vercel DNS (victorarowo.com is managed there).
 The live site is a read-only demo for visitors. Sign in at `/owner` with `KESTREL_OWNER_TOKEN`
 (from `.env`) to run the agent, deploy and manage portfolios; it sets a 90-day cookie.
 
+Migrations in `web/drizzle` run when the web container starts, before it serves; CI takes a
+`backup.sh predeploy` copy of the database first. Each container gets only the variables
+`compose.yml` lists for it. In production a missing `KESTREL_OWNER_TOKEN` means nobody is the
+owner, not everybody.
+
+`GET /api/paper/health` answers 503 when paper trading needs a look (a stuck or failed order, a
+mismatch with Alpaca, a loop that stopped); the owner sees the details on the portfolio pages.
+
 Only production runs paper trading: don't run `npm run paper` locally, since both would trade
 on the same Alpaca paper account.
+
+## Paper trading
+
+`web/src/paper/`: `cycle.ts` runs one pass, `orders.ts` holds the order states and crash recovery,
+`ledger.ts` turns entries into a book, `reconcile.ts` compares with Alpaca. The rules it depends on:
+
+- Save before sending. A bar's whole plan and `last_decided_t` are written in one transaction, and
+  an order is marked `submitting` before its request goes out.
+- Only a definite 4xx is a rejection. Anything unclear is `unknown` until Alpaca is asked about the
+  client order id, which is derived from portfolio, bar, side and symbol.
+- `book` only changes through `post()` in `ledger.ts`, and always equals the sum of the ledger. The
+  ledger is append-only: correct a mistake with an `adjustment`, never an edit.
+- While an order for a symbol is unfinished, new orders for that symbol are recorded as `skipped`;
+  the portfolio's other symbols trade as usual.
+- Portfolios trade the copy of the strategy taken at deployment.
+- Change any of this together with `tests/replay.test.ts`, which kills the cycle at every step.
 
 ## Conventions
 
