@@ -3,6 +3,7 @@
 
 pub mod backtest;
 pub mod bar;
+pub mod claims;
 pub mod decide;
 pub mod english;
 pub mod eval;

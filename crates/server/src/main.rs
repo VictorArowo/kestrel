@@ -47,6 +47,20 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
+    /// Test published strategies on what happened after they were published.
+    Claims {
+        #[arg(default_value = "claims/claims.json")]
+        file: PathBuf,
+        /// Last day of the test.
+        #[arg(long, default_value = "2026-12-30")]
+        end: NaiveDate,
+        /// Check the rules and the data without showing any result.
+        #[arg(long)]
+        check: bool,
+        /// Write the results as JSON.
+        #[arg(long)]
+        json: Option<PathBuf>,
+    },
 }
 
 #[tokio::main]
@@ -62,6 +76,12 @@ async fn main() -> Result<()> {
     let data = Arc::new(DataClient::from_env(&cli.cache_dir));
 
     match cli.command {
+        Command::Claims {
+            file,
+            end,
+            check,
+            json,
+        } => kestrel_server::claims::run(&data, &file, end, check, json.as_deref()).await?,
         Command::Serve { port, host } => {
             if !data.has_keys() {
                 tracing::warn!("no Alpaca keys set: crypto works, stocks will fail");

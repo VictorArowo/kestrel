@@ -1,0 +1,2134 @@
+[
+ {
+  "id": "golden-cross",
+  "name": "Golden cross",
+  "claim": "Own stocks only while the 50-day average is above the 200-day average, and you'll miss the crashes.",
+  "source": "Market folklore. Moving-average rules like it were tested by Brock, Lakonishok and LeBaron (1992).",
+  "published": "before 1992",
+  "start": "2017-02-01",
+  "benchmark": "SPY",
+  "differences": [
+   "Trades at the next day's open, not the close it decided on."
+  ],
+  "strategy": {
+   "name": "Golden cross",
+   "universe": {
+    "symbols": [
+     "SPY"
+    ]
+   },
+   "rules": [
+    {
+     "when": {
+      "gt": [
+       {
+        "sma": {
+         "period": 50
+        }
+       },
+       {
+        "sma": {
+         "period": 200
+        }
+       }
+      ]
+     },
+     "then": {
+      "buy": {
+       "percent_of_portfolio": 100
+      }
+     }
+    },
+    {
+     "when": {
+      "lt": [
+       {
+        "sma": {
+         "period": 50
+        }
+       },
+       {
+        "sma": {
+         "period": 200
+        }
+       }
+      ]
+     },
+     "then": {
+      "sell": {}
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "golden-cross-bitcoin",
+  "name": "Golden cross on Bitcoin",
+  "claim": "The same signal, applied to Bitcoin, catches the bull runs and skips the winters.",
+  "source": "Repeated widely in the crypto press.",
+  "published": "before 2021",
+  "start": "2021-08-01",
+  "benchmark": "BTC/USD",
+  "differences": [
+   "Alpaca's Bitcoin history starts in 2021, so the test starts that August.",
+   "Trades at the next day's open, not the close it decided on."
+  ],
+  "strategy": {
+   "name": "Golden cross on Bitcoin",
+   "universe": {
+    "symbols": [
+     "BTC/USD"
+    ]
+   },
+   "rules": [
+    {
+     "when": {
+      "gt": [
+       {
+        "sma": {
+         "period": 50
+        }
+       },
+       {
+        "sma": {
+         "period": 200
+        }
+       }
+      ]
+     },
+     "then": {
+      "buy": {
+       "percent_of_portfolio": 100
+      }
+     }
+    },
+    {
+     "when": {
+      "lt": [
+       {
+        "sma": {
+         "period": 50
+        }
+       },
+       {
+        "sma": {
+         "period": 200
+        }
+       }
+      ]
+     },
+     "then": {
+      "sell": {}
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "ten-month-average",
+  "name": "Faber's 10-month average",
+  "claim": "Hold each of five asset classes only while it's above its 10-month average: equity-like returns with bond-like risk.",
+  "source": "Meb Faber, A Quantitative Approach to Tactical Asset Allocation (2007).",
+  "published": "2007",
+  "start": "2017-02-01",
+  "benchmark": "SPY",
+  "differences": [
+   "Uses funds that track the paper's indexes, and a 210-day average for ten months.",
+   "Decides on the first close of the month and trades the next morning, not on the last close of the month before."
+  ],
+  "strategy": {
+   "name": "Faber's 10-month average",
+   "universe": {
+    "symbols": [
+     "SPY",
+     "EFA",
+     "IEF",
+     "GSG",
+     "VNQ"
+    ]
+   },
+   "rules": [
+    {
+     "when": {
+      "schedule": "monthly"
+     },
+     "then": {
+      "rebalance": {
+       "top": 5,
+       "by": {
+        "return": {
+         "period": 21
+        }
+       },
+       "filter": {
+        "gt": [
+         {
+          "price": {}
+         },
+         {
+          "sma": {
+           "period": 210
+          }
+         }
+        ]
+       }
+      }
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "leverage-for-the-long-run",
+  "name": "Leverage for the Long Run",
+  "claim": "Hold twice-leveraged stocks above the 200-day average and Treasury bills below it, and beat the market with less risk.",
+  "source": "Michael Gayed and Charlie Bilello, Leverage for the Long Run (March 2016).",
+  "published": "March 2016",
+  "start": "2017-02-01",
+  "benchmark": "SPY",
+  "differences": [
+   "Uses the 2x fund SSO, including its real costs.",
+   "Trades at the next day's open, not the close it decided on."
+  ],
+  "strategy": {
+   "name": "Leverage for the Long Run",
+   "universe": {
+    "symbols": [
+     "SSO"
+    ]
+   },
+   "rules": [
+    {
+     "when": {
+      "gt": [
+       {
+        "price": {
+         "symbol": "SPY"
+        }
+       },
+       {
+        "sma": {
+         "period": 200,
+         "symbol": "SPY"
+        }
+       }
+      ]
+     },
+     "then": {
+      "buy": {
+       "percent_of_portfolio": 100
+      }
+     }
+    },
+    {
+     "when": {
+      "lt": [
+       {
+        "price": {
+         "symbol": "SPY"
+        }
+       },
+       {
+        "sma": {
+         "period": 200,
+         "symbol": "SPY"
+        }
+       }
+      ]
+     },
+     "then": {
+      "sell": {}
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "macd",
+  "name": "MACD crossover",
+  "claim": "Buy when the MACD line is above its signal line and sell when it falls below.",
+  "source": "Gerald Appel, late 1970s. Standard 12, 26 and 9 day settings.",
+  "published": "1970s",
+  "start": "2017-02-01",
+  "benchmark": "SPY",
+  "differences": [
+   "Trades at the next day's open, not the close it decided on."
+  ],
+  "strategy": {
+   "name": "MACD crossover",
+   "universe": {
+    "symbols": [
+     "SPY"
+    ]
+   },
+   "rules": [
+    {
+     "when": {
+      "gt": [
+       {
+        "macd": {}
+       },
+       {
+        "macd": {
+         "line": "signal"
+        }
+       }
+      ]
+     },
+     "then": {
+      "buy": {
+       "percent_of_portfolio": 100
+      }
+     }
+    },
+    {
+     "when": {
+      "lt": [
+       {
+        "macd": {}
+       },
+       {
+        "macd": {
+         "line": "signal"
+        }
+       }
+      ]
+     },
+     "then": {
+      "sell": {}
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "rsi-30-70",
+  "name": "RSI 30/70",
+  "claim": "Buy when RSI says oversold, below 30, and sell when it says overbought, above 70.",
+  "source": "Built on Welles Wilder's RSI, New Concepts in Technical Trading Systems (1978).",
+  "published": "1978",
+  "start": "2017-02-01",
+  "benchmark": "SPY",
+  "differences": [
+   "Trades at the next day's open, not the close it decided on."
+  ],
+  "strategy": {
+   "name": "RSI 30/70",
+   "universe": {
+    "symbols": [
+     "SPY"
+    ]
+   },
+   "rules": [
+    {
+     "when": {
+      "lt": [
+       {
+        "rsi": {
+         "period": 14
+        }
+       },
+       30
+      ]
+     },
+     "then": {
+      "buy": {
+       "percent_of_portfolio": 100
+      }
+     }
+    },
+    {
+     "when": {
+      "gt": [
+       {
+        "rsi": {
+         "period": 14
+        }
+       },
+       70
+      ]
+     },
+     "then": {
+      "sell": {}
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "rsi-2",
+  "name": "Connors' RSI(2)",
+  "claim": "In an uptrend, buy sharp two-day dips and sell the bounce.",
+  "source": "Larry Connors and Cesar Alvarez, Short Term Trading Strategies That Work (2008).",
+  "published": "2008",
+  "start": "2017-02-01",
+  "benchmark": "SPY",
+  "differences": [
+   "The book buys and sells at the close. Trades at the next day's open, not the close it decided on."
+  ],
+  "strategy": {
+   "name": "Connors' RSI(2)",
+   "universe": {
+    "symbols": [
+     "SPY"
+    ]
+   },
+   "rules": [
+    {
+     "when": {
+      "all": [
+       {
+        "gt": [
+         {
+          "price": {}
+         },
+         {
+          "sma": {
+           "period": 200
+          }
+         }
+        ]
+       },
+       {
+        "lt": [
+         {
+          "rsi": {
+           "period": 2
+          }
+         },
+         5
+        ]
+       }
+      ]
+     },
+     "then": {
+      "buy": {
+       "percent_of_portfolio": 100
+      }
+     }
+    },
+    {
+     "when": {
+      "gt": [
+       {
+        "price": {}
+       },
+       {
+        "sma": {
+         "period": 5
+        }
+       }
+      ]
+     },
+     "then": {
+      "sell": {}
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "double-7",
+  "name": "Double 7s",
+  "claim": "In an uptrend, buy a 7-day closing low and sell a 7-day closing high.",
+  "source": "Larry Connors and Cesar Alvarez, Short Term Trading Strategies That Work (2008).",
+  "published": "2008",
+  "start": "2017-02-01",
+  "benchmark": "SPY",
+  "differences": [
+   "The book buys and sells at the close. Trades at the next day's open, not the close it decided on."
+  ],
+  "strategy": {
+   "name": "Double 7s",
+   "universe": {
+    "symbols": [
+     "SPY"
+    ]
+   },
+   "rules": [
+    {
+     "when": {
+      "all": [
+       {
+        "gt": [
+         {
+          "price": {}
+         },
+         {
+          "sma": {
+           "period": 200
+          }
+         }
+        ]
+       },
+       {
+        "lte": [
+         {
+          "price": {}
+         },
+         {
+          "lowest": {
+           "period": 7
+          }
+         }
+        ]
+       }
+      ]
+     },
+     "then": {
+      "buy": {
+       "percent_of_portfolio": 100
+      }
+     }
+    },
+    {
+     "when": {
+      "gte": [
+       {
+        "price": {}
+       },
+       {
+        "highest": {
+         "period": 7
+        }
+       }
+      ]
+     },
+     "then": {
+      "sell": {}
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "internal-bar-strength",
+  "name": "Internal bar strength",
+  "claim": "Buy when a fund closes near the bottom of its day's range and sell when it closes near the top.",
+  "source": "Alexandros Pagonidis, The IBS Effect: Mean Reversion in Equity ETFs (2013).",
+  "published": "2013",
+  "start": "2017-02-01",
+  "benchmark": "SPY",
+  "differences": [
+   "Long only, with the commonly quoted cut-offs of 0.2 and 0.8.",
+   "The study trades at the close. Trades at the next day's open, not the close it decided on."
+  ],
+  "strategy": {
+   "name": "Internal bar strength",
+   "universe": {
+    "symbols": [
+     "SPY"
+    ]
+   },
+   "rules": [
+    {
+     "when": {
+      "lt": [
+       {
+        "div": [
+         {
+          "sub": [
+           {
+            "price": {}
+           },
+           {
+            "low": {}
+           }
+          ]
+         },
+         {
+          "sub": [
+           {
+            "high": {}
+           },
+           {
+            "low": {}
+           }
+          ]
+         }
+        ]
+       },
+       0.2
+      ]
+     },
+     "then": {
+      "buy": {
+       "percent_of_portfolio": 100
+      }
+     }
+    },
+    {
+     "when": {
+      "gt": [
+       {
+        "div": [
+         {
+          "sub": [
+           {
+            "price": {}
+           },
+           {
+            "low": {}
+           }
+          ]
+         },
+         {
+          "sub": [
+           {
+            "high": {}
+           },
+           {
+            "low": {}
+           }
+          ]
+         }
+        ]
+       },
+       0.8
+      ]
+     },
+     "then": {
+      "sell": {}
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "dual-momentum",
+  "name": "Dual momentum (GEM)",
+  "claim": "Hold whichever of US or foreign stocks did better over 12 months, or bonds when stocks lag cash.",
+  "source": "Gary Antonacci, Dual Momentum Investing (2014).",
+  "published": "2014",
+  "start": "2017-02-01",
+  "benchmark": "SPY",
+  "differences": [
+   "Decides on the first close of the month and trades the next morning, not on the last close of the month before."
+  ],
+  "strategy": {
+   "name": "Dual momentum (GEM)",
+   "universe": {
+    "symbols": [
+     "SPY",
+     "ACWX",
+     "AGG"
+    ]
+   },
+   "rules": [
+    {
+     "when": {
+      "all": [
+       {
+        "schedule": "monthly"
+       },
+       {
+        "gt": [
+         {
+          "return": {
+           "period": 252,
+           "symbol": "SPY"
+          }
+         },
+         {
+          "return": {
+           "period": 252,
+           "symbol": "BIL"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     "then": {
+      "rebalance": {
+       "top": 1,
+       "by": {
+        "return": {
+         "period": 252
+        }
+       },
+       "filter": {
+        "not": {
+         "all": [
+          {
+           "gte": [
+            {
+             "return": {
+              "period": 252
+             }
+            },
+            {
+             "return": {
+              "period": 252,
+              "symbol": "AGG"
+             }
+            }
+           ]
+          },
+          {
+           "lte": [
+            {
+             "return": {
+              "period": 252
+             }
+            },
+            {
+             "return": {
+              "period": 252,
+              "symbol": "AGG"
+             }
+            }
+           ]
+          }
+         ]
+        }
+       }
+      }
+     }
+    },
+    {
+     "when": {
+      "all": [
+       {
+        "schedule": "monthly"
+       },
+       {
+        "lte": [
+         {
+          "return": {
+           "period": 252,
+           "symbol": "SPY"
+          }
+         },
+         {
+          "return": {
+           "period": 252,
+           "symbol": "BIL"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     "then": {
+      "rebalance": {
+       "top": 1,
+       "by": {
+        "return": {
+         "period": 252
+        }
+       },
+       "filter": {
+        "all": [
+         {
+          "gte": [
+           {
+            "return": {
+             "period": 252
+            }
+           },
+           {
+            "return": {
+             "period": 252,
+             "symbol": "AGG"
+            }
+           }
+          ]
+         },
+         {
+          "lte": [
+           {
+            "return": {
+             "period": 252
+            }
+           },
+           {
+            "return": {
+             "period": 252,
+             "symbol": "AGG"
+            }
+           }
+          ]
+         }
+        ]
+       }
+      }
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "accelerating-dual-momentum",
+  "name": "Accelerating dual momentum",
+  "claim": "The same idea with faster signals: the average of 1, 3 and 6-month returns picks US or foreign small stocks, or bonds.",
+  "source": "Engineered Portfolio (2018).",
+  "published": "2018",
+  "start": "2019-01-02",
+  "benchmark": "SPY",
+  "differences": [
+   "Decides on the first close of the month and trades the next morning, not on the last close of the month before."
+  ],
+  "strategy": {
+   "name": "Accelerating dual momentum",
+   "universe": {
+    "symbols": [
+     "SPY",
+     "SCZ",
+     "TLT",
+     "TIP"
+    ]
+   },
+   "rules": [
+    {
+     "when": {
+      "all": [
+       {
+        "schedule": "monthly"
+       },
+       {
+        "any": [
+         {
+          "gt": [
+           {
+            "add": [
+             {
+              "add": [
+               {
+                "return": {
+                 "period": 21,
+                 "symbol": "SPY"
+                }
+               },
+               {
+                "return": {
+                 "period": 63,
+                 "symbol": "SPY"
+                }
+               }
+              ]
+             },
+             {
+              "return": {
+               "period": 126,
+               "symbol": "SPY"
+              }
+             }
+            ]
+           },
+           0
+          ]
+         },
+         {
+          "gt": [
+           {
+            "add": [
+             {
+              "add": [
+               {
+                "return": {
+                 "period": 21,
+                 "symbol": "SCZ"
+                }
+               },
+               {
+                "return": {
+                 "period": 63,
+                 "symbol": "SCZ"
+                }
+               }
+              ]
+             },
+             {
+              "return": {
+               "period": 126,
+               "symbol": "SCZ"
+              }
+             }
+            ]
+           },
+           0
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     "then": {
+      "rebalance": {
+       "top": 1,
+       "by": {
+        "add": [
+         {
+          "add": [
+           {
+            "return": {
+             "period": 21
+            }
+           },
+           {
+            "return": {
+             "period": 63
+            }
+           }
+          ]
+         },
+         {
+          "return": {
+           "period": 126
+          }
+         }
+        ]
+       },
+       "filter": {
+        "any": [
+         {
+          "all": [
+           {
+            "gte": [
+             {
+              "return": {
+               "period": 252
+              }
+             },
+             {
+              "return": {
+               "period": 252,
+               "symbol": "SPY"
+              }
+             }
+            ]
+           },
+           {
+            "lte": [
+             {
+              "return": {
+               "period": 252
+              }
+             },
+             {
+              "return": {
+               "period": 252,
+               "symbol": "SPY"
+              }
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "all": [
+           {
+            "gte": [
+             {
+              "return": {
+               "period": 252
+              }
+             },
+             {
+              "return": {
+               "period": 252,
+               "symbol": "SCZ"
+              }
+             }
+            ]
+           },
+           {
+            "lte": [
+             {
+              "return": {
+               "period": 252
+              }
+             },
+             {
+              "return": {
+               "period": 252,
+               "symbol": "SCZ"
+              }
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      }
+     }
+    },
+    {
+     "when": {
+      "all": [
+       {
+        "schedule": "monthly"
+       },
+       {
+        "not": {
+         "any": [
+          {
+           "gt": [
+            {
+             "add": [
+              {
+               "add": [
+                {
+                 "return": {
+                  "period": 21,
+                  "symbol": "SPY"
+                 }
+                },
+                {
+                 "return": {
+                  "period": 63,
+                  "symbol": "SPY"
+                 }
+                }
+               ]
+              },
+              {
+               "return": {
+                "period": 126,
+                "symbol": "SPY"
+               }
+              }
+             ]
+            },
+            0
+           ]
+          },
+          {
+           "gt": [
+            {
+             "add": [
+              {
+               "add": [
+                {
+                 "return": {
+                  "period": 21,
+                  "symbol": "SCZ"
+                 }
+                },
+                {
+                 "return": {
+                  "period": 63,
+                  "symbol": "SCZ"
+                 }
+                }
+               ]
+              },
+              {
+               "return": {
+                "period": 126,
+                "symbol": "SCZ"
+               }
+              }
+             ]
+            },
+            0
+           ]
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "then": {
+      "rebalance": {
+       "top": 1,
+       "by": {
+        "return": {
+         "period": 21
+        }
+       },
+       "filter": {
+        "any": [
+         {
+          "all": [
+           {
+            "gte": [
+             {
+              "return": {
+               "period": 252
+              }
+             },
+             {
+              "return": {
+               "period": 252,
+               "symbol": "TLT"
+              }
+             }
+            ]
+           },
+           {
+            "lte": [
+             {
+              "return": {
+               "period": 252
+              }
+             },
+             {
+              "return": {
+               "period": 252,
+               "symbol": "TLT"
+              }
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "all": [
+           {
+            "gte": [
+             {
+              "return": {
+               "period": 252
+              }
+             },
+             {
+              "return": {
+               "period": 252,
+               "symbol": "TIP"
+              }
+             }
+            ]
+           },
+           {
+            "lte": [
+             {
+              "return": {
+               "period": 252
+              }
+             },
+             {
+              "return": {
+               "period": 252,
+               "symbol": "TIP"
+              }
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      }
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "vigilant-asset-allocation",
+  "name": "Vigilant asset allocation",
+  "claim": "Hold the strongest of four markets, and move everything to safety as soon as any one of them turns down.",
+  "source": "Wouter Keller and Jan Willem Keuning, Breadth Momentum and Vigilant Asset Allocation (July 2017), the aggressive four-asset version.",
+  "published": "July 2017",
+  "start": "2017-08-01",
+  "benchmark": "SPY",
+  "differences": [
+   "Decides on the first close of the month and trades the next morning, not on the last close of the month before."
+  ],
+  "strategy": {
+   "name": "Vigilant asset allocation",
+   "universe": {
+    "symbols": [
+     "SPY",
+     "EFA",
+     "EEM",
+     "AGG",
+     "LQD",
+     "IEF",
+     "SHY"
+    ]
+   },
+   "rules": [
+    {
+     "when": {
+      "all": [
+       {
+        "schedule": "monthly"
+       },
+       {
+        "all": [
+         {
+          "gt": [
+           {
+            "add": [
+             {
+              "add": [
+               {
+                "add": [
+                 {
+                  "mul": [
+                   12,
+                   {
+                    "return": {
+                     "period": 21,
+                     "symbol": "SPY"
+                    }
+                   }
+                  ]
+                 },
+                 {
+                  "mul": [
+                   4,
+                   {
+                    "return": {
+                     "period": 63,
+                     "symbol": "SPY"
+                    }
+                   }
+                  ]
+                 }
+                ]
+               },
+               {
+                "mul": [
+                 2,
+                 {
+                  "return": {
+                   "period": 126,
+                   "symbol": "SPY"
+                  }
+                 }
+                ]
+               }
+              ]
+             },
+             {
+              "return": {
+               "period": 252,
+               "symbol": "SPY"
+              }
+             }
+            ]
+           },
+           0
+          ]
+         },
+         {
+          "gt": [
+           {
+            "add": [
+             {
+              "add": [
+               {
+                "add": [
+                 {
+                  "mul": [
+                   12,
+                   {
+                    "return": {
+                     "period": 21,
+                     "symbol": "EFA"
+                    }
+                   }
+                  ]
+                 },
+                 {
+                  "mul": [
+                   4,
+                   {
+                    "return": {
+                     "period": 63,
+                     "symbol": "EFA"
+                    }
+                   }
+                  ]
+                 }
+                ]
+               },
+               {
+                "mul": [
+                 2,
+                 {
+                  "return": {
+                   "period": 126,
+                   "symbol": "EFA"
+                  }
+                 }
+                ]
+               }
+              ]
+             },
+             {
+              "return": {
+               "period": 252,
+               "symbol": "EFA"
+              }
+             }
+            ]
+           },
+           0
+          ]
+         },
+         {
+          "gt": [
+           {
+            "add": [
+             {
+              "add": [
+               {
+                "add": [
+                 {
+                  "mul": [
+                   12,
+                   {
+                    "return": {
+                     "period": 21,
+                     "symbol": "EEM"
+                    }
+                   }
+                  ]
+                 },
+                 {
+                  "mul": [
+                   4,
+                   {
+                    "return": {
+                     "period": 63,
+                     "symbol": "EEM"
+                    }
+                   }
+                  ]
+                 }
+                ]
+               },
+               {
+                "mul": [
+                 2,
+                 {
+                  "return": {
+                   "period": 126,
+                   "symbol": "EEM"
+                  }
+                 }
+                ]
+               }
+              ]
+             },
+             {
+              "return": {
+               "period": 252,
+               "symbol": "EEM"
+              }
+             }
+            ]
+           },
+           0
+          ]
+         },
+         {
+          "gt": [
+           {
+            "add": [
+             {
+              "add": [
+               {
+                "add": [
+                 {
+                  "mul": [
+                   12,
+                   {
+                    "return": {
+                     "period": 21,
+                     "symbol": "AGG"
+                    }
+                   }
+                  ]
+                 },
+                 {
+                  "mul": [
+                   4,
+                   {
+                    "return": {
+                     "period": 63,
+                     "symbol": "AGG"
+                    }
+                   }
+                  ]
+                 }
+                ]
+               },
+               {
+                "mul": [
+                 2,
+                 {
+                  "return": {
+                   "period": 126,
+                   "symbol": "AGG"
+                  }
+                 }
+                ]
+               }
+              ]
+             },
+             {
+              "return": {
+               "period": 252,
+               "symbol": "AGG"
+              }
+             }
+            ]
+           },
+           0
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     "then": {
+      "rebalance": {
+       "top": 1,
+       "by": {
+        "add": [
+         {
+          "add": [
+           {
+            "add": [
+             {
+              "mul": [
+               12,
+               {
+                "return": {
+                 "period": 21
+                }
+               }
+              ]
+             },
+             {
+              "mul": [
+               4,
+               {
+                "return": {
+                 "period": 63
+                }
+               }
+              ]
+             }
+            ]
+           },
+           {
+            "mul": [
+             2,
+             {
+              "return": {
+               "period": 126
+              }
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "return": {
+           "period": 252
+          }
+         }
+        ]
+       },
+       "filter": {
+        "any": [
+         {
+          "all": [
+           {
+            "gte": [
+             {
+              "return": {
+               "period": 252
+              }
+             },
+             {
+              "return": {
+               "period": 252,
+               "symbol": "SPY"
+              }
+             }
+            ]
+           },
+           {
+            "lte": [
+             {
+              "return": {
+               "period": 252
+              }
+             },
+             {
+              "return": {
+               "period": 252,
+               "symbol": "SPY"
+              }
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "all": [
+           {
+            "gte": [
+             {
+              "return": {
+               "period": 252
+              }
+             },
+             {
+              "return": {
+               "period": 252,
+               "symbol": "EFA"
+              }
+             }
+            ]
+           },
+           {
+            "lte": [
+             {
+              "return": {
+               "period": 252
+              }
+             },
+             {
+              "return": {
+               "period": 252,
+               "symbol": "EFA"
+              }
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "all": [
+           {
+            "gte": [
+             {
+              "return": {
+               "period": 252
+              }
+             },
+             {
+              "return": {
+               "period": 252,
+               "symbol": "EEM"
+              }
+             }
+            ]
+           },
+           {
+            "lte": [
+             {
+              "return": {
+               "period": 252
+              }
+             },
+             {
+              "return": {
+               "period": 252,
+               "symbol": "EEM"
+              }
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "all": [
+           {
+            "gte": [
+             {
+              "return": {
+               "period": 252
+              }
+             },
+             {
+              "return": {
+               "period": 252,
+               "symbol": "AGG"
+              }
+             }
+            ]
+           },
+           {
+            "lte": [
+             {
+              "return": {
+               "period": 252
+              }
+             },
+             {
+              "return": {
+               "period": 252,
+               "symbol": "AGG"
+              }
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      }
+     }
+    },
+    {
+     "when": {
+      "all": [
+       {
+        "schedule": "monthly"
+       },
+       {
+        "not": {
+         "all": [
+          {
+           "gt": [
+            {
+             "add": [
+              {
+               "add": [
+                {
+                 "add": [
+                  {
+                   "mul": [
+                    12,
+                    {
+                     "return": {
+                      "period": 21,
+                      "symbol": "SPY"
+                     }
+                    }
+                   ]
+                  },
+                  {
+                   "mul": [
+                    4,
+                    {
+                     "return": {
+                      "period": 63,
+                      "symbol": "SPY"
+                     }
+                    }
+                   ]
+                  }
+                 ]
+                },
+                {
+                 "mul": [
+                  2,
+                  {
+                   "return": {
+                    "period": 126,
+                    "symbol": "SPY"
+                   }
+                  }
+                 ]
+                }
+               ]
+              },
+              {
+               "return": {
+                "period": 252,
+                "symbol": "SPY"
+               }
+              }
+             ]
+            },
+            0
+           ]
+          },
+          {
+           "gt": [
+            {
+             "add": [
+              {
+               "add": [
+                {
+                 "add": [
+                  {
+                   "mul": [
+                    12,
+                    {
+                     "return": {
+                      "period": 21,
+                      "symbol": "EFA"
+                     }
+                    }
+                   ]
+                  },
+                  {
+                   "mul": [
+                    4,
+                    {
+                     "return": {
+                      "period": 63,
+                      "symbol": "EFA"
+                     }
+                    }
+                   ]
+                  }
+                 ]
+                },
+                {
+                 "mul": [
+                  2,
+                  {
+                   "return": {
+                    "period": 126,
+                    "symbol": "EFA"
+                   }
+                  }
+                 ]
+                }
+               ]
+              },
+              {
+               "return": {
+                "period": 252,
+                "symbol": "EFA"
+               }
+              }
+             ]
+            },
+            0
+           ]
+          },
+          {
+           "gt": [
+            {
+             "add": [
+              {
+               "add": [
+                {
+                 "add": [
+                  {
+                   "mul": [
+                    12,
+                    {
+                     "return": {
+                      "period": 21,
+                      "symbol": "EEM"
+                     }
+                    }
+                   ]
+                  },
+                  {
+                   "mul": [
+                    4,
+                    {
+                     "return": {
+                      "period": 63,
+                      "symbol": "EEM"
+                     }
+                    }
+                   ]
+                  }
+                 ]
+                },
+                {
+                 "mul": [
+                  2,
+                  {
+                   "return": {
+                    "period": 126,
+                    "symbol": "EEM"
+                   }
+                  }
+                 ]
+                }
+               ]
+              },
+              {
+               "return": {
+                "period": 252,
+                "symbol": "EEM"
+               }
+              }
+             ]
+            },
+            0
+           ]
+          },
+          {
+           "gt": [
+            {
+             "add": [
+              {
+               "add": [
+                {
+                 "add": [
+                  {
+                   "mul": [
+                    12,
+                    {
+                     "return": {
+                      "period": 21,
+                      "symbol": "AGG"
+                     }
+                    }
+                   ]
+                  },
+                  {
+                   "mul": [
+                    4,
+                    {
+                     "return": {
+                      "period": 63,
+                      "symbol": "AGG"
+                     }
+                    }
+                   ]
+                  }
+                 ]
+                },
+                {
+                 "mul": [
+                  2,
+                  {
+                   "return": {
+                    "period": 126,
+                    "symbol": "AGG"
+                   }
+                  }
+                 ]
+                }
+               ]
+              },
+              {
+               "return": {
+                "period": 252,
+                "symbol": "AGG"
+               }
+              }
+             ]
+            },
+            0
+           ]
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "then": {
+      "rebalance": {
+       "top": 1,
+       "by": {
+        "add": [
+         {
+          "add": [
+           {
+            "add": [
+             {
+              "mul": [
+               12,
+               {
+                "return": {
+                 "period": 21
+                }
+               }
+              ]
+             },
+             {
+              "mul": [
+               4,
+               {
+                "return": {
+                 "period": 63
+                }
+               }
+              ]
+             }
+            ]
+           },
+           {
+            "mul": [
+             2,
+             {
+              "return": {
+               "period": 126
+              }
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "return": {
+           "period": 252
+          }
+         }
+        ]
+       },
+       "filter": {
+        "any": [
+         {
+          "all": [
+           {
+            "gte": [
+             {
+              "return": {
+               "period": 252
+              }
+             },
+             {
+              "return": {
+               "period": 252,
+               "symbol": "LQD"
+              }
+             }
+            ]
+           },
+           {
+            "lte": [
+             {
+              "return": {
+               "period": 252
+              }
+             },
+             {
+              "return": {
+               "period": 252,
+               "symbol": "LQD"
+              }
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "all": [
+           {
+            "gte": [
+             {
+              "return": {
+               "period": 252
+              }
+             },
+             {
+              "return": {
+               "period": 252,
+               "symbol": "IEF"
+              }
+             }
+            ]
+           },
+           {
+            "lte": [
+             {
+              "return": {
+               "period": 252
+              }
+             },
+             {
+              "return": {
+               "period": 252,
+               "symbol": "IEF"
+              }
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "all": [
+           {
+            "gte": [
+             {
+              "return": {
+               "period": 252
+              }
+             },
+             {
+              "return": {
+               "period": 252,
+               "symbol": "SHY"
+              }
+             }
+            ]
+           },
+           {
+            "lte": [
+             {
+              "return": {
+               "period": 252
+              }
+             },
+             {
+              "return": {
+               "period": 252,
+               "symbol": "SHY"
+              }
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      }
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "sector-momentum",
+  "name": "Sector momentum",
+  "claim": "Each month, hold the three stock sectors that did best over the past year.",
+  "source": "Meb Faber, Relative Strength Strategies for Investing (2010).",
+  "published": "2010",
+  "start": "2017-02-01",
+  "benchmark": "SPY",
+  "differences": [
+   "Uses the nine original sector funds, and the 12-month version. The paper tests several lengths.",
+   "Decides on the first close of the month and trades the next morning, not on the last close of the month before."
+  ],
+  "strategy": {
+   "name": "Sector momentum",
+   "universe": {
+    "symbols": [
+     "XLB",
+     "XLE",
+     "XLF",
+     "XLI",
+     "XLK",
+     "XLP",
+     "XLU",
+     "XLV",
+     "XLY"
+    ]
+   },
+   "rules": [
+    {
+     "when": {
+      "schedule": "monthly"
+     },
+     "then": {
+      "rebalance": {
+       "top": 3,
+       "by": {
+        "return": {
+         "period": 252
+        }
+       }
+      }
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "sell-in-may",
+  "name": "Sell in May",
+  "claim": "Own stocks from November to April and sit out the summer.",
+  "source": "Old saying, tested by Bouman and Jacobsen, The Halloween Indicator (2002).",
+  "published": "2002",
+  "start": "2017-02-01",
+  "benchmark": "SPY",
+  "differences": [
+   "Moves on the second trading day of November and May."
+  ],
+  "strategy": {
+   "name": "Sell in May",
+   "universe": {
+    "symbols": [
+     "SPY"
+    ]
+   },
+   "rules": [
+    {
+     "when": {
+      "any": [
+       {
+        "gte": [
+         {
+          "month": {}
+         },
+         11
+        ]
+       },
+       {
+        "lte": [
+         {
+          "month": {}
+         },
+         4
+        ]
+       }
+      ]
+     },
+     "then": {
+      "buy": {
+       "percent_of_portfolio": 100
+      }
+     }
+    },
+    {
+     "when": {
+      "all": [
+       {
+        "gte": [
+         {
+          "month": {}
+         },
+         5
+        ]
+       },
+       {
+        "lte": [
+         {
+          "month": {}
+         },
+         10
+        ]
+       }
+      ]
+     },
+     "then": {
+      "sell": {}
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "permanent-portfolio",
+  "name": "Permanent portfolio",
+  "claim": "A quarter each in stocks, long bonds, gold and cash does well in any economy, with little risk.",
+  "source": "Harry Browne, 1980s; Fail-Safe Investing (1999).",
+  "published": "1999",
+  "start": "2017-02-01",
+  "benchmark": "SPY",
+  "differences": [
+   "Rebalances every quarter, not when a holding drifts too far."
+  ],
+  "strategy": {
+   "name": "Permanent portfolio",
+   "universe": {
+    "symbols": [
+     "SPY",
+     "TLT",
+     "GLD",
+     "BIL"
+    ]
+   },
+   "rules": [
+    {
+     "when": {
+      "schedule": "quarterly"
+     },
+     "then": {
+      "rebalance": {
+       "top": 4,
+       "by": {
+        "return": {
+         "period": 1
+        }
+       }
+      }
+     }
+    }
+   ]
+  }
+ }
+]

@@ -48,7 +48,6 @@ export function NewStrategy() {
           ›
         </span>
         <textarea
-          autoFocus
           rows={3}
           value={text}
           onChange={(e) => setText(e.target.value)}

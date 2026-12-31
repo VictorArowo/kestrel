@@ -409,7 +409,8 @@ impl Validator {
             | Series::Return(_)
             | Series::Volatility(_)
             | Series::PositionReturn(_)
-            | Series::DaysHeld(_) => return Unit::Price(BTreeMap::new()),
+            | Series::DaysHeld(_)
+            | Series::Month(_) => return Unit::Price(BTreeMap::new()),
         };
         let symbol = match s.source().and_then(|(sym, _)| sym) {
             Some(sym) => (!is_crypto(sym)).then(|| sym.to_string()),
@@ -436,6 +437,7 @@ impl Validator {
                 self.expr(&format!("{path}[1]"), b, scope);
                 return;
             }
+            Series::Month(_) => return,
             Series::PositionReturn(_) | Series::DaysHeld(_) => {
                 match scope {
                     Scope::Portfolio => self.error(&path, "position values only make sense in buy and sell rules"),
@@ -544,6 +546,7 @@ pub(crate) fn series_key(s: &Series) -> &'static str {
         Series::Bollinger(_) => "bollinger",
         Series::PositionReturn(_) => "position_return",
         Series::DaysHeld(_) => "days_held",
+        Series::Month(_) => "month",
         Series::Add(..) => "add",
         Series::Sub(..) => "sub",
         Series::Mul(..) => "mul",
