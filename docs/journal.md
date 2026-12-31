@@ -366,3 +366,37 @@ sit on the same disk for now; off-site backups are next.
   filters so the engine only rebuilds when `crates/` changes and the app only when `web/`
   does; run tests and builds in parallel.
 - **Off-site backups.** Nightly snapshots are on the same disk as the database.
+
+## 2026-12-31 · A locked final test, and a verdict
+
+An audit found the uncomfortable thing: on random prices, trying four ideas and keeping the best
+validation score gave an average Sharpe of 0.60. The app was built to be honest, and its workflow
+still couldn't tell luck from skill, because the agent could look at the validation period as often
+as it liked.
+
+**The product is now a question:** is this idea worth pursuing? The server locks the last fifth of
+the history at the first backtest, counts every variant, and opens the window once. The rules for
+the verdict are in `verdict.rs` and `docs/method.md`.
+
+**Measured, not assumed.** A simulated researcher goes through the whole protocol on noise. One
+rule tested as written passes 0.4% of the time (2,000 runs); tuning 50 combinations passed 0 times
+in 600. With an edge planted, a clear one passes about half the time. Strict, but the alternative
+is what we had.
+
+**Engine fixes that moved numbers:**
+- Listing order used to decide who got the cash. One six-stock strategy returned anything from 117%
+  to 240% depending on how its symbols were typed. All 720 orderings now give the same answer.
+- A SPY/Bitcoin rotation skipped trades because the coin tried to buy on Saturday with money that
+  arrived on Monday: +75% became +113% once buys waited for their sales.
+- Live and backtest signals disagreed on 6% of RSI days because the live window was too short for
+  the smoothing to settle. With longer warm-up, 0 of about 12,700 signals differ on ten years of
+  real prices.
+- "Buy under $10" bought NVIDIA at a split-adjusted $1.71 and returned 13,079%. Price levels are now rejected
+  by tracking how each expression scales with the share price, so ratios, comparisons with zero and
+  dollar volume stay legal.
+- Holding the six stocks in our own example equally returned 32.9% a year. Every result now says so
+  beside SPY's 15.8%.
+
+**A leak we nearly kept:** the agent's market snapshot showed today's prices before the first
+backtest, so it could have picked symbols by how the locked window went. It now stops where
+research would end.
