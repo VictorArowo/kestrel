@@ -306,11 +306,11 @@ pub fn optimize(
         if choices.last() != Some(&i) {
             v *= 1.0 - switch_cost;
         }
-        for k in a..b {
+        for (k, &t) in timeline.iter().enumerate().take(b).skip(a) {
             if k > 0 {
                 v *= chosen.equity[k].v / chosen.equity[k - 1].v;
             }
-            stitched.push(Point { t: timeline[k], v });
+            stitched.push(Point { t, v });
         }
         let test_metrics = slice_metrics(&chosen.equity, a, b);
         let own = slice_metrics(&equal_weight.equity, a, b).total_return_pct;
