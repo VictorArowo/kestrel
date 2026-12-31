@@ -119,12 +119,21 @@ async fn main() -> Result<()> {
                 m.trades,
                 m.win_rate_pct.unwrap_or(0.0)
             );
-            if let Some(b) = &r.benchmark {
+            println!(
+                "  open     {:>8}    p&l     {:>7.0}",
+                m.open_positions, m.open_pnl
+            );
+            for b in r.benchmark.iter().chain([&r.equal_weight]) {
                 println!(
-                    "  {} {:>8.1}%   sharpe  {:>6.2}",
+                    "  {:<12} {:>8.1}%   sharpe  {:>6.2}",
                     b.symbol, b.metrics.total_return_pct, b.metrics.sharpe
                 );
             }
+            let e = &r.evidence;
+            println!(
+                "  sharpe is between {:.2} and {:.2} with 95% confidence",
+                e.ci95[0], e.ci95[1]
+            );
             for w in &r.warnings {
                 println!("  warning: {w}");
             }

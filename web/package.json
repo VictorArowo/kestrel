@@ -9,7 +9,7 @@
     "lint": "eslint",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "test": "tsx --tsconfig tsconfig.json --test --test-reporter=spec \"tests/*.test.ts\"",
+    "test": "tsx --tsconfig tsconfig.json --test --test-reporter=spec \"tests/*.test.ts\" \"src/agent/*.test.ts\"",
     "typecheck": "next typegen && tsc --noEmit",
     "paper": "tsx --tsconfig tsconfig.json scripts/paper.ts"
   },

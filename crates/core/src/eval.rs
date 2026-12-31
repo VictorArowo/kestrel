@@ -63,7 +63,8 @@ impl Market {
 pub struct Ctx<'a> {
     /// The current bar's date. Only bars dated at or before it are visible.
     pub t: i64,
-    /// The previous bar's date, for schedules.
+    /// The date schedules count from: the previous bar, or the last decision if that was
+    /// earlier. None on the first decision, when every schedule is due.
     pub prev_t: Option<i64>,
     /// The symbol a buy or sell rule is being checked for. None for portfolio-level rules.
     pub symbol: Option<&'a str>,
@@ -97,40 +98,46 @@ impl<'a> Evaluator<'a> {
         self.market
     }
 
+    /// Whether a condition holds. One that depends on a value we don't have yet (an indicator
+    /// still warming up, a position that isn't open) doesn't hold.
     pub fn condition(&self, c: &Condition, ctx: &Ctx) -> bool {
-        self.condition_shifted(c, ctx, 0)
+        self.check(c, ctx) == Some(true)
     }
 
-    fn condition_shifted(&self, c: &Condition, ctx: &Ctx, shift: usize) -> bool {
+    /// Three-valued: `None` means unknown, and stays unknown through `not`. Otherwise
+    /// `not price < sma(200)` would fire on every symbol younger than 200 days.
+    pub fn check(&self, c: &Condition, ctx: &Ctx) -> Option<bool> {
         let cmp = |a: &Expr, b: &Expr, f: fn(f64, f64) -> bool, shift: usize| {
             let (x, y) = (
                 self.value_shifted(a, ctx, shift),
                 self.value_shifted(b, ctx, shift),
             );
-            x.is_finite() && y.is_finite() && f(x, y)
+            (x.is_finite() && y.is_finite()).then(|| f(x, y))
         };
         match c {
-            Condition::All(cs) => cs.iter().all(|c| self.condition_shifted(c, ctx, shift)),
-            Condition::Any(cs) => cs.iter().any(|c| self.condition_shifted(c, ctx, shift)),
-            Condition::Not(c) => !self.condition_shifted(c, ctx, shift),
-            Condition::Gt(a, b) => cmp(a, b, |x, y| x > y, shift),
-            Condition::Gte(a, b) => cmp(a, b, |x, y| x >= y, shift),
-            Condition::Lt(a, b) => cmp(a, b, |x, y| x < y, shift),
-            Condition::Lte(a, b) => cmp(a, b, |x, y| x <= y, shift),
+            Condition::All(cs) => all(cs.iter().map(|c| self.check(c, ctx))),
+            Condition::Any(cs) => {
+                all(cs.iter().map(|c| self.check(c, ctx).map(|v| !v))).map(|v| !v)
+            }
+            Condition::Not(c) => self.check(c, ctx).map(|v| !v),
+            Condition::Gt(a, b) => cmp(a, b, |x, y| x > y, 0),
+            Condition::Gte(a, b) => cmp(a, b, |x, y| x >= y, 0),
+            Condition::Lt(a, b) => cmp(a, b, |x, y| x < y, 0),
+            Condition::Lte(a, b) => cmp(a, b, |x, y| x <= y, 0),
             Condition::CrossesAbove(a, b) => {
-                cmp(a, b, |x, y| x > y, shift) && cmp(a, b, |x, y| x <= y, shift + 1)
+                all([cmp(a, b, |x, y| x > y, 0), cmp(a, b, |x, y| x <= y, 1)].into_iter())
             }
             Condition::CrossesBelow(a, b) => {
-                cmp(a, b, |x, y| x < y, shift) && cmp(a, b, |x, y| x >= y, shift + 1)
+                all([cmp(a, b, |x, y| x < y, 0), cmp(a, b, |x, y| x >= y, 1)].into_iter())
             }
-            Condition::Schedule(f) => match ctx.prev_t {
+            Condition::Schedule(f) => Some(match ctx.prev_t {
                 None => true,
                 Some(prev) => period_id(prev, *f) != period_id(ctx.t, *f),
-            },
+            }),
         }
     }
 
-    /// NaN means "not known yet", and makes any comparison false.
+    /// NaN means "not known yet", and makes any comparison unknown.
     pub fn value(&self, e: &Expr, ctx: &Ctx) -> f64 {
         self.value_shifted(e, ctx, 0)
     }
@@ -204,6 +211,19 @@ impl<'a> Evaluator<'a> {
     }
 }
 
+/// False if any is false, else unknown if any is unknown. Stops at the first false.
+fn all(values: impl Iterator<Item = Option<bool>>) -> Option<bool> {
+    let mut known = true;
+    for v in values {
+        match v {
+            Some(false) => return Some(false),
+            None => known = false,
+            Some(true) => {}
+        }
+    }
+    known.then_some(true)
+}
+
 fn series_key(s: &Series) -> String {
     match s {
         Series::Price(_) => "close".into(),
@@ -267,7 +287,7 @@ fn compute(bars: &[Bar], s: &Series) -> Vec<f64> {
     }
 }
 
-fn period_id(t: i64, f: Frequency) -> i64 {
+pub fn period_id(t: i64, f: Frequency) -> i64 {
     let d = DateTime::from_timestamp(t, 0)
         .expect("valid timestamp")
         .date_naive();

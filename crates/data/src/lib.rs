@@ -8,7 +8,11 @@ use chrono::{DateTime, Duration, NaiveDate, Utc};
 use kestrel_core::bar::{Bar, DAY, is_crypto};
 use serde::{Deserialize, Serialize};
 
+mod actions;
+mod calendar;
 mod catalog;
+pub use actions::{ActionKind, CorporateAction};
+pub use calendar::last_session;
 pub use catalog::{Kind, SymbolInfo, lookup, search};
 
 const DATA_URL: &str = "https://data.alpaca.markets";
@@ -19,13 +23,62 @@ pub struct DataClient {
     keys: Option<(String, String)>,
     feed: String,
     cache_dir: PathBuf,
+    data_url: String,
 }
 
 #[derive(Serialize, Deserialize)]
 struct CacheFile {
+    /// The dates asked for, which isn't the same as the dates received.
     from: NaiveDate,
     to: NaiveDate,
+    /// The date of the newest bar received.
+    #[serde(default)]
+    last_bar: Option<NaiveDate>,
+    /// The feed that answered, and the one that was asked for: they differ when the account isn't
+    /// allowed the better feed.
+    #[serde(default)]
+    feed: Option<String>,
+    #[serde(default)]
+    requested_feed: Option<String>,
+    #[serde(default)]
+    fetched_at: Option<DateTime<Utc>>,
     bars: Vec<Bar>,
+}
+
+impl CacheFile {
+    /// Whether this can answer for `start..=end` without asking Alpaca again.
+    ///
+    /// Alpaca publishes a day's bar some time after the close, so having asked for a date doesn't
+    /// mean having its bar. When the newest bar is missing, ask again: every few minutes while
+    /// it's probably just late, twice a day once it looks like the symbol stopped trading.
+    fn answers(
+        &self,
+        symbol: &str,
+        start: NaiveDate,
+        end: NaiveDate,
+        feed: &str,
+        now: DateTime<Utc>,
+    ) -> bool {
+        let right_feed =
+            is_crypto(symbol) || self.requested_feed.as_deref().is_none_or(|f| f == feed);
+        if self.from > start || !right_feed {
+            return false;
+        }
+        let expected = last_session(symbol, end);
+        let last = self
+            .last_bar
+            .or_else(|| self.bars.last().map(|b| date_of(b.t)));
+        if last.is_some_and(|l| l >= expected) {
+            return true;
+        }
+        let late = last.is_some_and(|l| expected - l <= Duration::days(10));
+        let wait = if late {
+            Duration::minutes(5)
+        } else {
+            Duration::hours(12)
+        };
+        self.to >= expected && self.fetched_at.is_some_and(|t| now - t < wait)
+    }
 }
 
 impl DataClient {
@@ -49,6 +102,7 @@ impl DataClient {
             keys: key.zip(secret),
             feed: std::env::var("APCA_DATA_FEED").unwrap_or_else(|_| "sip".into()),
             cache_dir: cache_dir.into(),
+            data_url: DATA_URL.into(),
         }
     }
 
@@ -56,8 +110,9 @@ impl DataClient {
         self.keys.is_some()
     }
 
-    /// Completed daily bars dated `start..=end`. Bars from before today are cached; today's bar
-    /// is never returned because it hasn't closed.
+    /// Completed daily bars dated `start..=end`, cached on disk. Today's bar is never returned
+    /// because it hasn't closed. The newest expected bar can still be missing if Alpaca hasn't
+    /// published it: see [`is_stale`].
     pub async fn daily_bars(
         &self,
         symbol: &str,
@@ -72,14 +127,22 @@ impl DataClient {
         let path = self.cache_path(symbol);
         let cached = read_cache(&path).await;
         let file = match cached {
-            Some(c) if c.from <= start && c.to >= end => c,
+            Some(c) if c.answers(symbol, start, end, &self.feed, Utc::now()) => c,
             other => {
                 let (from, to) = match &other {
                     Some(c) => (c.from.min(start), c.to.max(end)),
                     None => (start, end),
                 };
-                let bars = self.fetch(symbol, from, to).await?;
-                let file = CacheFile { from, to, bars };
+                let (bars, feed) = self.fetch(symbol, from, to).await?;
+                let file = CacheFile {
+                    from,
+                    to,
+                    last_bar: bars.last().map(|b| date_of(b.t)),
+                    feed: Some(feed),
+                    requested_feed: Some(self.feed.clone()),
+                    fetched_at: Some(Utc::now()),
+                    bars,
+                };
                 write_cache(&path, &file).await;
                 file
             }
@@ -92,13 +155,13 @@ impl DataClient {
             .collect())
     }
 
-    /// Bars straight from the API, bypassing the cache. Used by paper trading, which needs
-    /// the bar that just closed.
-    pub async fn fresh_bars(&self, symbol: &str, start: NaiveDate) -> Result<Vec<Bar>> {
-        self.fetch(symbol, start, Utc::now().date_naive()).await
-    }
-
-    async fn fetch(&self, symbol: &str, start: NaiveDate, end: NaiveDate) -> Result<Vec<Bar>> {
+    /// The bars, and the feed they came from.
+    async fn fetch(
+        &self,
+        symbol: &str,
+        start: NaiveDate,
+        end: NaiveDate,
+    ) -> Result<(Vec<Bar>, String)> {
         let crypto = is_crypto(symbol);
         if !crypto && self.keys.is_none() {
             bail!(
@@ -106,9 +169,9 @@ impl DataClient {
             );
         }
         let url = if crypto {
-            format!("{DATA_URL}/v1beta3/crypto/us/bars")
+            format!("{}/v1beta3/crypto/us/bars", self.data_url)
         } else {
-            format!("{DATA_URL}/v2/stocks/bars")
+            format!("{}/v2/stocks/bars", self.data_url)
         };
         let start_s = format!("{start}T00:00:00Z");
         let end_s = format!("{end}T23:59:59Z");
@@ -182,7 +245,8 @@ impl DataClient {
             out = drop_before_relisting(out);
         }
         tracing::debug!(symbol, bars = out.len(), %start, %end, "fetched bars");
-        Ok(out)
+        let feed = if crypto { "crypto" } else { &self.feed };
+        Ok((out, feed.to_string()))
     }
 
     fn cache_path(&self, symbol: &str) -> PathBuf {
@@ -219,6 +283,11 @@ fn drop_before_relisting(bars: Vec<Bar>) -> Vec<Bar> {
     }
 }
 
+/// Whether a symbol's newest bar is older than it should be on `as_of`.
+pub fn is_stale(symbol: &str, last_bar: Option<i64>, as_of: NaiveDate) -> bool {
+    last_bar.is_none_or(|t| date_of(t) < last_session(symbol, as_of))
+}
+
 pub fn day_start(d: NaiveDate) -> i64 {
     d.and_hms_opt(0, 0, 0).unwrap().and_utc().timestamp()
 }
@@ -248,36 +317,4 @@ async fn write_cache(path: &Path, file: &CacheFile) {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn bar(day: i64, o: f64, c: f64) -> Bar {
-        Bar {
-            t: day * DAY,
-            o,
-            h: o.max(c),
-            l: o.min(c),
-            c,
-            v: 1.0,
-        }
-    }
-
-    #[test]
-    fn crypto_history_restarts_after_a_relisting() {
-        let bars = vec![
-            bar(0, 10.0, 11.0),
-            bar(1, 11.0, 12.0),
-            bar(400, 12.0, 150.0),
-            bar(401, 150.0, 148.0),
-        ];
-        let kept = drop_before_relisting(bars);
-        assert_eq!(kept.len(), 1);
-        assert_eq!(kept[0].t, 401 * DAY);
-    }
-
-    #[test]
-    fn continuous_history_is_untouched() {
-        let bars: Vec<Bar> = (0..10).map(|d| bar(d, 1.0, 1.0)).collect();
-        assert_eq!(drop_before_relisting(bars).len(), 10);
-    }
-}
+mod tests;

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
-import { conversations, db, strategies } from "@/db";
+import { conversations, db, strategies, strategyResearch } from "@/db";
 import { NewStrategy } from "@/components/new-strategy";
 import { StrategyTable } from "@/components/strategy-table";
 import { ago } from "@/lib/format";
@@ -12,8 +12,9 @@ export default async function Home() {
   const owner = await isOwner();
   const [recentStrategies, recentChats] = await Promise.all([
     db
-      .select()
+      .select({ strategy: strategies, report: strategyResearch.report })
       .from(strategies)
+      .leftJoin(strategyResearch, eq(strategyResearch.strategyId, strategies.id))
       .where(owner ? undefined : eq(strategies.public, true))
       .orderBy(desc(strategies.createdAt))
       .limit(8),
@@ -29,18 +30,19 @@ export default async function Home() {
     <div className="space-y-12">
       <section className="max-w-[860px] pt-6">
         <h1 className="font-sans text-3xl sm:text-4xl leading-tight text-ink tracking-tight mb-2" style={{ fontStretch: "100%" }}>
-          Describe a trading idea. Kestrel builds it, tests it honestly and paper trades it.
+          Find out whether a trading idea is worth pursuing.
         </h1>
         <p className="text-xs text-dim mb-6 max-w-[70ch]">
-          The agent writes your idea as rules, backtests them on up to ten years of daily data with next-day fills, slippage
-          and fees, and compares the result with simply holding the market.
+          Describe it in plain English. An AI agent turns it into rules and researches them on years of daily prices, but the most
+          recent stretch stays locked. Each idea gets one look at it, and fixed rules turn the result into a verdict: worth pursuing,
+          not proven or not worth pursuing. Most ideas aren&apos;t proven.
         </p>
         {owner ? (
           <NewStrategy />
         ) : (
           <div className="panel p-4">
             <p className="text-xs text-dim mb-3">
-              This is a read-only demo. Watch the agent build and test a strategy in one of these recorded sessions:
+              This is a read-only demo. Watch the agent research an idea in one of these recorded sessions:
             </p>
             <ul className="space-y-1.5">
               {recentChats.map((c) => (

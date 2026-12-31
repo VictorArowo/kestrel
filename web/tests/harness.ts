@@ -128,7 +128,7 @@ async function alpaca(url: URL, init?: RequestInit): Promise<Response> {
   return found ? json(found) : refuse("order not found", 404);
 }
 
-type DecideBody = { strategy: StrategySpec; book: Book; last_decided_t?: number };
+type DecideBody = { strategy: StrategySpec; book: Book; last_decided_t?: number | null };
 export const engine = {
   /** Answers /v1/decide. */
   decide: null as null | ((body: DecideBody) => unknown),

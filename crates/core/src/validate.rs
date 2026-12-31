@@ -1,7 +1,10 @@
 //! Checks a parsed strategy makes sense, with messages written for the agent to act on.
 
+use std::collections::BTreeMap;
+
 use serde::Serialize;
 
+use crate::bar::is_crypto;
 use crate::strategy::{Action, Condition, Expr, Series, Strategy};
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -23,7 +26,17 @@ pub const MAX_RULES: usize = 20;
 pub const MAX_PERIOD: usize = 400;
 
 pub fn validate(s: &Strategy) -> Vec<Issue> {
-    let mut v = Validator::default();
+    let symbols = &s.universe.symbols;
+    let mut v = Validator {
+        issues: Vec::new(),
+        this: if symbols.iter().all(|x| is_crypto(x)) {
+            None
+        } else if let [only] = symbols.as_slice() {
+            Some(only.clone())
+        } else {
+            Some("this symbol".into())
+        },
+    };
     v.strategy(s);
     v.issues
 }
@@ -40,9 +53,62 @@ enum Scope {
     Portfolio,
 }
 
-#[derive(Default)]
+/// How a value moves when a stock splits. Bars are adjusted for splits that hadn't happened yet,
+/// so a value that scales with the share price carries the future in its level.
+#[derive(Clone, PartialEq)]
+enum Unit {
+    Number(f64),
+    /// The power of each symbol's share price: 1 for a price, -1 for a volume, empty for a ratio,
+    /// a percentage or an oscillator.
+    Price(BTreeMap<String, i32>),
+    /// A sum of things that scale differently, like a price plus $5.
+    Mixed,
+}
+
+impl Unit {
+    fn is_scale_free(&self) -> bool {
+        match self {
+            Unit::Number(_) => true,
+            Unit::Price(p) => p.is_empty(),
+            Unit::Mixed => false,
+        }
+    }
+
+    /// Whether comparing or adding the two means the same thing before and after a split.
+    fn matches(&self, other: &Unit) -> bool {
+        match (self, other) {
+            (Unit::Mixed, _) | (_, Unit::Mixed) => false,
+            // Any sign test survives scaling.
+            (Unit::Number(z), _) | (_, Unit::Number(z)) if *z == 0.0 => true,
+            (Unit::Price(a), Unit::Price(b)) => a == b,
+            (a, b) => a.is_scale_free() && b.is_scale_free(),
+        }
+    }
+
+    fn times(self, other: Unit, sign: i32) -> Unit {
+        let powers = |u: Unit| match u {
+            Unit::Number(_) => Some(BTreeMap::new()),
+            Unit::Price(p) => Some(p),
+            Unit::Mixed => None,
+        };
+        let (Some(mut a), Some(b)) = (powers(self), powers(other)) else {
+            return Unit::Mixed;
+        };
+        for (sym, n) in b {
+            *a.entry(sym).or_default() += sign * n;
+        }
+        a.retain(|_, n| *n != 0);
+        Unit::Price(a)
+    }
+}
+
+const ADJUSTED_PRICES: &str = "past prices are adjusted for splits that came later (NVIDIA's January 2016 close reads about $0.80 here, but it traded at $32), so a fixed level picks stocks by what happened to them afterwards. Compare with something that scales the same way: the symbol's own average, high or low, like {\"lt\": [{\"price\": {}}, {\"sma\": {\"period\": 200}}]}, or use a percentage like {\"return\": {\"period\": 90}}";
+
 struct Validator {
     issues: Vec<Issue>,
+    /// Whose price an indicator without a symbol reads, or None when they're all crypto pairs,
+    /// which don't split.
+    this: Option<String>,
 }
 
 impl Validator {
@@ -139,6 +205,14 @@ impl Validator {
                             );
                         }
                     }
+                    if let Some(by) = &b.rank_by {
+                        self.ranking(&format!("{path}.then.buy.rank_by"), by, symbols.len(), 1);
+                    } else if s.risk.max_positions.is_some_and(|n| n < symbols.len()) {
+                        self.warn(
+                            format!("{path}.then.buy"),
+                            "max_positions is smaller than the universe, so some days more symbols will qualify than there is room for; they're taken in alphabetical order unless you add rank_by, like \"rank_by\": {\"return\": {\"period\": 90}}",
+                        );
+                    }
                     if let Some(a) = b.amount
                         && !(a > 0.0 && a.is_finite())
                     {
@@ -174,11 +248,23 @@ impl Validator {
                             ),
                         );
                     }
-                    self.expr(
+                    self.ranking(
                         &format!("{path}.then.rebalance.by"),
                         &r.by,
-                        Scope::Symbol { buying: true },
+                        symbols.len(),
+                        r.top,
                     );
+                    if let Some(n) = s.risk.max_positions
+                        && n < r.top
+                    {
+                        self.warn(
+                            "risk.max_positions",
+                            format!(
+                                "is smaller than the rebalance's top {}, so it holds only the top {n}",
+                                r.top
+                            ),
+                        );
+                    }
                     if let Some(f) = &r.filter {
                         self.condition(
                             &format!("{path}.then.rebalance.filter"),
@@ -249,6 +335,23 @@ impl Validator {
                 let key = condition_key(c);
                 self.expr(&format!("{path}.{key}[0]"), a, scope);
                 self.expr(&format!("{path}.{key}[1]"), b, scope);
+                let (ua, ub) = (self.unit(a), self.unit(b));
+                if ua == Unit::Mixed || ub == Unit::Mixed {
+                    self.error(
+                        format!("{path}.{key}"),
+                        format!("adds or subtracts things that scale differently, such as a price and a fixed number; {ADJUSTED_PRICES}"),
+                    );
+                } else if !ua.matches(&ub) {
+                    let fixed = ua.is_scale_free() || ub.is_scale_free();
+                    self.error(
+                        format!("{path}.{key}"),
+                        if fixed {
+                            format!("compares a price or volume level with a fixed number; {ADJUSTED_PRICES}")
+                        } else {
+                            format!("compares the price levels of different stocks; {ADJUSTED_PRICES}")
+                        },
+                    );
+                }
                 if matches!(a, Expr::Number(_)) && matches!(b, Expr::Number(_)) {
                     self.warn(
                         format!("{path}.{key}"),
@@ -258,6 +361,61 @@ impl Validator {
             }
             Condition::Schedule(_) => {}
         }
+    }
+
+    /// An expression that puts symbols in order. Ordering by a price level is the same leak as
+    /// comparing one with a number: the cheapest-looking stocks are the ones that later split.
+    fn ranking(&mut self, path: &str, e: &Expr, symbols: usize, top: usize) {
+        self.expr(path, e, Scope::Symbol { buying: true });
+        if top < symbols && !self.unit(e).is_scale_free() {
+            self.error(
+                path,
+                format!("ranks symbols by a price or volume level; {ADJUSTED_PRICES}"),
+            );
+        }
+    }
+
+    fn unit(&self, e: &Expr) -> Unit {
+        let s = match e {
+            Expr::Number(n) => return Unit::Number(*n),
+            Expr::Series(s) => s.as_ref(),
+        };
+        let power = match s {
+            Series::Add(a, b) | Series::Sub(a, b) => {
+                let (a, b) = (self.unit(a), self.unit(b));
+                return match (&a, &b) {
+                    (Unit::Number(_), Unit::Number(_)) => Unit::Price(BTreeMap::new()),
+                    (Unit::Number(_), _) if a.matches(&b) => b,
+                    _ if a.matches(&b) => a,
+                    _ => Unit::Mixed,
+                };
+            }
+            Series::Mul(a, b) => return self.unit(a).times(self.unit(b), 1),
+            Series::Div(a, b) => return self.unit(a).times(self.unit(b), -1),
+            Series::Price(_)
+            | Series::Open(_)
+            | Series::High(_)
+            | Series::Low(_)
+            | Series::Sma(_)
+            | Series::Ema(_)
+            | Series::Atr(_)
+            | Series::Highest(_)
+            | Series::Lowest(_)
+            | Series::Macd(_)
+            | Series::Bollinger(_) => 1,
+            // Twice the shares trade after a 2:1 split.
+            Series::Volume(_) | Series::VolumeSma(_) => -1,
+            Series::Rsi(_)
+            | Series::Return(_)
+            | Series::Volatility(_)
+            | Series::PositionReturn(_)
+            | Series::DaysHeld(_) => return Unit::Price(BTreeMap::new()),
+        };
+        let symbol = match s.source().and_then(|(sym, _)| sym) {
+            Some(sym) => (!is_crypto(sym)).then(|| sym.to_string()),
+            None => self.this.clone(),
+        };
+        Unit::Price(symbol.map(|sym| (sym, power)).into_iter().collect())
     }
 
     fn expr(&mut self, path: &str, e: &Expr, scope: Scope) {

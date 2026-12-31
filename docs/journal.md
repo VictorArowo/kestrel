@@ -418,3 +418,54 @@ is enough to refuse a full exit.
 broker. One kills the process at every database call and request in a day and checks the day ends
 the same. Another runs sixty days with two portfolios, a split and a dividend, killing most cycles.
 Breaking the code on purpose confirmed they notice.
+
+## 2026-12-31 · A locked final test, and a verdict
+
+An audit found the uncomfortable thing: on random prices, trying four ideas and keeping the best
+validation score gave an average Sharpe of 0.60. The app was built to be honest, and its workflow
+still couldn't tell luck from skill, because the agent could look at the validation period as often
+as it liked.
+
+**The product is now a question:** is this idea worth pursuing? The server locks the last fifth of
+the history at the first backtest, counts every variant, and opens the window once. The rules for
+the verdict are in `verdict.rs` and `docs/method.md`.
+
+**Measured, not assumed.** A simulated researcher goes through the whole protocol on noise. One
+rule tested as written passes 0.4% of the time (2,000 runs); tuning 50 combinations passed 0 times
+in 600. With an edge planted, a clear one passes about half the time. Strict, but the alternative
+is what we had.
+
+**Engine fixes that moved numbers:**
+- Listing order used to decide who got the cash. One six-stock strategy returned anything from 117%
+  to 240% depending on how its symbols were typed. All 720 orderings now give the same answer.
+- A SPY/Bitcoin rotation skipped trades because the coin tried to buy on Saturday with money that
+  arrived on Monday: +75% became +113% once buys waited for their sales.
+- Live and backtest signals disagreed on 6% of RSI days because the live window was too short for
+  the smoothing to settle. With longer warm-up, 0 of about 12,700 signals differ on ten years of
+  real prices.
+- "Buy under $10" bought NVIDIA at a split-adjusted $1.71 and returned 13,079%. Price levels are now rejected
+  by tracking how each expression scales with the share price, so ratios, comparisons with zero and
+  dollar volume stay legal.
+- Holding the six stocks in our own example equally returned 32.9% a year. Every result now says so
+  beside SPY's 15.8%.
+
+**A leak we nearly kept:** the agent's market snapshot showed today's prices before the first
+backtest, so it could have picked symbols by how the locked window went. It now stops where
+research would end.
+
+## 2026-12-31 · What Kestrel is for
+
+An audit asked whether Kestrel could tell a good idea from a lucky one. It couldn't: on random prices,
+trying four ideas and keeping the best "validation" score gave an average Sharpe of 0.60. The two
+entries above are the answer to that, and they gave the project a purpose it can state in a line:
+**find out whether a trading idea is worth pursuing.**
+
+- **The split with tape.** Tape asks how much to trust a backtest. Kestrel asks what to do with an
+  idea. They now share one crate, `tape-stats`, pinned to a commit in `Cargo.toml`. Swapping it in for
+  the placeholder left every measured error rate unchanged.
+- **The live portfolio confirmed one bug.** Its book held 0.25% more bitcoin than Alpaca did, exactly
+  the fee Alpaca takes in coin. Selling everything would have been refused.
+- **Rehearsed before release:** the migration on a copy of the real database, and the real engine on
+  the live strategy and every saved one.
+- **Next:** run Kestrel's backtests through tape's engine as a second opinion, and compare fill by
+  fill. Tape can now do rotations; it still needs fees per instrument and orders sized at the open.

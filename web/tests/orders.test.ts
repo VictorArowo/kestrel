@@ -320,6 +320,7 @@ test("the engine is told when we last decided, and a late bar is waited for, the
   assert.match(early.notes.join(), /latest bar is missing for QQQ/);
   advance(1.5);
   assert.equal((await k.runCycle()).decided.length, 1);
-  assert.deepEqual(asked, [undefined, day("2026-10-05"), day("2026-10-05")]);
+  // null, not missing: a first decision, which a monthly rule acts on as a backtest's first bar does.
+  assert.deepEqual(asked, [null, day("2026-10-05"), day("2026-10-05")]);
   assert.equal((await k.portfolio(id)).lastDecidedT, day("2026-10-06"));
 });

@@ -13,10 +13,13 @@ use chrono::{Duration, NaiveDate, Utc};
 use kestrel_core::backtest::{self, BacktestConfig, Book};
 use kestrel_core::eval::Evaluator;
 use kestrel_core::optimize::{self, OptimizeSpec};
+use kestrel_core::provenance::engine_version;
+use kestrel_core::research::{self, Windows};
 use kestrel_core::strategy::{self, Strategy};
 use kestrel_core::validate::{self, Issue, Severity};
+use kestrel_core::verdict::WalkForwardSummary;
 use kestrel_core::{english, indicators as ind};
-use kestrel_data::{DataClient, Kind, day_start};
+use kestrel_data::{CorporateAction, DataClient, Kind, date_of, day_start};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -32,13 +35,19 @@ pub fn router(state: AppState) -> Router {
         .route("/v1/symbols", get(symbols))
         .route("/v1/snapshot", get(snapshot))
         .route("/v1/bars", get(bars))
+        .route("/v1/actions", get(actions))
+        .route("/v1/reserve", get(reserve))
         .route("/v1/validate", post(validate_strategy))
         .route("/v1/backtest", post(run_backtest))
         .route("/v1/optimize", post(run_optimize))
+        .route("/v1/final-test", post(run_final_test))
         .route("/v1/decide", post(run_decide))
         .layer(middleware::from_fn(require_token));
     Router::new()
-        .route("/health", get(|| async { Json(json!({ "ok": true })) }))
+        .route(
+            "/health",
+            get(|| async { Json(json!({ "ok": true, "engine_version": engine_version() })) }),
+        )
         .merge(v1)
         .with_state(state)
 }
@@ -197,9 +206,73 @@ async fn bars(State(st): State<AppState>, Query(q): Query<SymbolQuery>) -> ApiRe
     Ok(Json(json!({ "symbol": q.symbol, "bars": bars })))
 }
 
-/// A quick read on one symbol, so the agent can ground its ideas in current conditions.
+#[derive(Deserialize)]
+struct ActionsQuery {
+    /// Comma-separated.
+    symbols: String,
+    start: String,
+    end: Option<String>,
+}
+
+#[derive(Serialize)]
+struct ActionsResponse {
+    actions: Vec<CorporateAction>,
+}
+
+/// Splits and dividends by ex-date, both ends included. `end` defaults to today.
+async fn actions(
+    State(st): State<AppState>,
+    Query(q): Query<ActionsQuery>,
+) -> ApiResult<ActionsResponse> {
+    let symbols: Vec<String> = q
+        .symbols
+        .split(',')
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .collect();
+    if symbols.is_empty() {
+        return Err(ApiError::bad_request("give at least one symbol"));
+    }
+    let start = parse_date(&q.start)?;
+    let end = q
+        .end
+        .as_deref()
+        .map(parse_date)
+        .transpose()?
+        .unwrap_or_else(|| Utc::now().date_naive());
+    let actions = st.data.corporate_actions(&symbols, start, end).await?;
+    Ok(Json(ActionsResponse { actions }))
+}
+
+#[derive(Deserialize)]
+struct ReserveQuery {
+    start: String,
+    end: Option<String>,
+}
+
+/// Splits a span into the part research may use and the part kept for the final test.
+async fn reserve(Query(q): Query<ReserveQuery>) -> ApiResult<Value> {
+    let (start, end) = period(&q.start, q.end.as_deref())?;
+    let w = research::reserve(day_start(start), day_start(end)).map_err(ApiError::bad_request)?;
+    let day = |t| date_of(t).to_string();
+    Ok(Json(json!({
+        "start": day(w.start),
+        "research_end": day(w.research_end),
+        "final_start": day(w.final_start),
+        "final_end": day(w.final_end),
+    })))
+}
+
+/// A quick read on one symbol as of `end`, so the agent can ground its ideas in market conditions
+/// without seeing past the research period.
 async fn snapshot(State(st): State<AppState>, Query(q): Query<SymbolQuery>) -> ApiResult<Value> {
-    let end = yesterday();
+    let end = q
+        .end
+        .as_deref()
+        .map(parse_date)
+        .transpose()?
+        .unwrap_or_else(yesterday)
+        .min(yesterday());
     let bars = st
         .data
         .daily_bars(&q.symbol, end - Duration::days(420), end)
@@ -256,6 +329,7 @@ struct ValidateResponse {
     issues: Vec<Issue>,
     description: Vec<String>,
     strategy: Option<Strategy>,
+    strategy_hash: Option<String>,
     symbols: Vec<String>,
 }
 
@@ -272,6 +346,7 @@ async fn validate_strategy(Json(req): Json<ValidateRequest>) -> ApiResult<Valida
                 }],
                 description: vec![],
                 strategy: None,
+                strategy_hash: None,
                 symbols: vec![],
             }));
         }
@@ -282,6 +357,7 @@ async fn validate_strategy(Json(req): Json<ValidateRequest>) -> ApiResult<Valida
         issues,
         description: english::describe(&s),
         symbols: s.symbols(),
+        strategy_hash: Some(s.hash()),
         strategy: Some(s),
     }))
 }
@@ -294,7 +370,13 @@ struct BacktestRequest {
     initial_cash: Option<f64>,
     slippage_bps: Option<f64>,
     benchmark: Option<String>,
+    delist_haircut_pct: Option<f64>,
+    /// Variants tried on this idea so far, this one included.
+    trials: Option<usize>,
 }
+
+/// Enough to place a strategy among random selections to within a few percent.
+const RANDOM_RUNS: usize = 200;
 
 impl BacktestRequest {
     fn config(&self, start: NaiveDate, end: NaiveDate) -> BacktestConfig {
@@ -305,6 +387,13 @@ impl BacktestRequest {
         if let Some(s) = self.slippage_bps {
             cfg.slippage_bps = s;
         }
+        if let Some(h) = self.delist_haircut_pct {
+            cfg.delist_haircut_pct = h;
+        }
+        if let Some(n) = self.trials {
+            cfg.trials = n.max(1);
+        }
+        cfg.random_runs = RANDOM_RUNS;
         cfg.benchmark = self.benchmark.clone();
         cfg
     }
@@ -343,15 +432,8 @@ async fn run_optimize(
     let (s, _) = parse_strategy(req.backtest.strategy.clone())?;
     let (start, end) = period(&req.backtest.start, req.backtest.end.as_deref())?;
     let cfg = req.backtest.config(start, end);
-    // Varying a period can lengthen the warm-up, so load enough for the largest value tried.
-    let widest = req
-        .spec
-        .params
-        .iter()
-        .flat_map(|p| p.values.iter().filter_map(Value::as_u64))
-        .max()
-        .unwrap_or(0) as usize
-        * 3;
+    // Varying a period can lengthen the warm-up, so load enough for the longest.
+    let widest = optimize::widest_lookback(&s, &req.spec);
     let market =
         market::for_strategy(&st.data, &s, &cfg.benchmark_for(&s), start, end, widest).await?;
     let spec = req.spec;
@@ -363,11 +445,83 @@ async fn run_optimize(
 }
 
 #[derive(Deserialize)]
+struct FinalTestRequest {
+    strategy: Value,
+    start: String,
+    research_end: String,
+    final_start: String,
+    final_end: String,
+    /// Variants tried on this idea in total.
+    trials: usize,
+    walk_forward: Option<WalkForwardSummary>,
+    initial_cash: Option<f64>,
+    slippage_bps: Option<f64>,
+}
+
+/// Runs one strategy over the research period and the reserved window, and judges it. The engine
+/// keeps no state, so making sure this happens once per idea is up to the caller.
+async fn run_final_test(
+    State(st): State<AppState>,
+    Json(req): Json<FinalTestRequest>,
+) -> ApiResult<Value> {
+    let (s, issues) = parse_strategy(req.strategy)?;
+    let (start, research_end) = period(&req.start, Some(&req.research_end))?;
+    let (final_start, final_end) = period(&req.final_start, Some(&req.final_end))?;
+    if final_start <= research_end {
+        return Err(ApiError::bad_request(
+            "the final test must start after the research period ends",
+        ));
+    }
+    let windows = Windows {
+        start: day_start(start),
+        research_end: day_start(research_end),
+        final_start: day_start(final_start),
+        final_end: day_start(final_end),
+    };
+    let mut cfg = BacktestConfig::new(windows.start, windows.final_end);
+    cfg.trials = req.trials.max(1);
+    cfg.random_runs = RANDOM_RUNS;
+    if let Some(c) = req.initial_cash {
+        cfg.initial_cash = c;
+    }
+    if let Some(b) = req.slippage_bps {
+        cfg.slippage_bps = b;
+    }
+    let benchmark = cfg.benchmark_for(&s);
+    let market = market::for_strategy(&st.data, &s, &benchmark, start, final_end, 0).await?;
+    let description = english::describe(&s);
+    let result = tokio::task::spawn_blocking(move || {
+        research::final_test(&s, &market, &cfg, windows, req.walk_forward)
+    })
+    .await
+    .map_err(|e| ApiError::bad_request(e.to_string()))?
+    .map_err(ApiError::bad_request)?;
+    Ok(Json(
+        json!({ "description": description, "warnings": issues, "result": result }),
+    ))
+}
+
+#[derive(Deserialize)]
 struct DecideRequest {
     strategy: Value,
     book: Book,
     /// The last completed trading day to decide on. Defaults to yesterday.
     as_of: Option<String>,
+    /// The bar this portfolio last decided on, in unix seconds. Schedules fire if a period began
+    /// since then, so a missed cycle doesn't cost a month. `null` means it has never decided, when
+    /// every schedule is due, as on the first bar of a backtest. Leaving it out assumes the
+    /// previous bar was decided on.
+    #[serde(default, deserialize_with = "present")]
+    last_decided_t: Option<Option<i64>>,
+}
+
+/// Tells `"key": null` apart from no key at all.
+fn present<'de, D, T>(d: D) -> Result<Option<Option<T>>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    Option::deserialize(d).map(Some)
 }
 
 /// What a live strategy wants to do now: `backtest::decide` on the latest completed bar, so paper
@@ -407,12 +561,28 @@ async fn run_decide(
     let Some(&t) = dates.last() else {
         return Err(ApiError::bad_request("no bars for this universe yet"));
     };
-    let prev_t = dates.len().checked_sub(2).map(|i| dates[i]);
+    let prev_t = match req.last_decided_t {
+        Some(last) => last,
+        None => dates.len().checked_sub(2).map(|i| dates[i]),
+    };
+    let stale: Vec<String> = symbols
+        .iter()
+        .filter(|sym| {
+            let last = market.bars(sym).and_then(|b| b.last()).map(|b| b.t);
+            kestrel_data::is_stale(sym, last, as_of)
+        })
+        .cloned()
+        .collect();
 
     let book = req.book;
     let result = tokio::task::spawn_blocking(move || {
         let ev = Evaluator::new(&market);
-        let orders = backtest::decide(&s, &ev, &book, t, prev_t);
+        // A bar that's already been decided on has nothing more to say.
+        let orders = if prev_t.is_some_and(|p| p >= t) {
+            vec![]
+        } else {
+            backtest::decide(&s, &ev, &book, t, prev_t)
+        };
         let prices: std::collections::BTreeMap<String, Option<f64>> = symbols
             .iter()
             .map(|sym| (sym.clone(), market.close_at(sym, t)))
@@ -424,6 +594,9 @@ async fn run_decide(
             "orders": orders,
             "equity": book.equity(&market, t),
             "prices": prices,
+            "stale": stale,
+            "engine_version": engine_version(),
+            "strategy_hash": s.hash(),
         })
     })
     .await

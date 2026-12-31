@@ -13,8 +13,8 @@ export function expectation(b: BacktestSummary): Expectation {
 
 /** Starts a paper portfolio on a copy of the strategy as it is now. */
 export async function deploy(s: typeof strategies.$inferSelect, initialCash: number): Promise<string> {
-  // Newer backtests say which engine and which exact strategy they came from.
-  const made = s.backtest as BacktestSummary & { strategy_hash?: string; engine_version?: string };
+  // Strategies saved before backtests recorded their origin have no hash or version.
+  const made: Partial<BacktestSummary> & BacktestSummary = s.backtest;
   const [row] = await db
     .insert(portfolios)
     .values({

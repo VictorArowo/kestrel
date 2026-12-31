@@ -26,6 +26,9 @@ export type Metrics = {
   avg_trade_pct: number | null;
   profit_factor: number | null;
   exposure_pct: number;
+  /** Missing on results from before trades were counted as round trips. */
+  open_positions?: number;
+  open_pnl?: number;
 };
 
 export type Point = { t: number; v: number };
@@ -41,6 +44,8 @@ export type Trade = {
   return_pct: number;
   days_held: number;
   exit_reason: string;
+  /** How many sells it took to close. */
+  exits?: number;
 };
 
 export type Fill = {
@@ -61,6 +66,41 @@ export type Holding = {
   price: number;
   value: number;
   return_pct: number;
+  pnl?: number;
+  realised_pnl?: number;
+};
+
+export type Benchmark = { symbol: string; equity: Point[]; metrics: Metrics };
+
+/** How much a return series proves. See crates/core/src/evidence.rs. */
+export type Evidence = {
+  observations: number;
+  sharpe: number;
+  sharpe_se: number;
+  ci95: [number, number];
+  trials: number;
+  /** The best Sharpe to expect from this many tries with no skill. */
+  luck_sharpe: number;
+  excess_sharpe: number | null;
+  excess_sharpe_se: number | null;
+  prob_beats_benchmark: number | null;
+};
+
+export type RandomSelection = { runs: number; beats_pct: number; median_return_pct: number; p95_return_pct: number };
+
+export type DailyReturns = { t: number[]; strategy: number[]; benchmark: number[] | null; equal_weight: number[] };
+
+export type BacktestConfig = {
+  start: number;
+  end: number;
+  initial_cash: number;
+  slippage_bps: number;
+  stock_fee_bps: number;
+  crypto_fee_bps: number;
+  benchmark: string | null;
+  delist_haircut_pct: number;
+  trials: number;
+  random_runs: number;
 };
 
 export type BacktestResult = {
@@ -70,11 +110,22 @@ export type BacktestResult = {
   final_equity: number;
   metrics: Metrics;
   equity: Point[];
-  benchmark: { symbol: string; equity: Point[]; metrics: Metrics } | null;
+  /** The market: SPY, or Bitcoin for crypto. */
+  benchmark: Benchmark | null;
+  /** The strategy's own symbols in equal weights. */
+  equal_weight: Benchmark;
+  random_selection: RandomSelection | null;
+  evidence: Evidence;
+  evidence_benchmark: string;
+  returns: DailyReturns;
   trades: Trade[];
   fills: Fill[];
   holdings: Holding[];
   warnings: string[];
+  strategy_hash: string;
+  engine_version: string;
+  data_hash: string;
+  config: BacktestConfig;
 };
 
 export type BacktestResponse = { description: string[]; warnings: Issue[]; result: BacktestResult };
@@ -84,24 +135,116 @@ export type ValidateResponse = {
   issues: Issue[];
   description: string[];
   strategy: StrategySpec | null;
+  strategy_hash: string | null;
   symbols: string[];
 };
 
-export type Candidate = {
+export type Fold = {
+  train: [number, number];
+  test: [number, number];
   values: unknown[];
-  strategy: StrategySpec;
-  train: Metrics;
-  validation: Metrics;
+  train_score: number;
+  test_return_pct: number;
+  test_sharpe: number;
+  equal_weight_return_pct: number;
+  benchmark_return_pct: number | null;
+  beat_equal_weight: boolean;
+};
+
+/** One combination over the whole research period. Null scores never traded or weren't valid. */
+export type Cell = {
+  values: unknown[];
+  score: number | null;
+  sharpe: number | null;
+  return_pct: number | null;
+  max_drawdown_pct: number | null;
+  trades: number;
+};
+
+export type OutOfSample = {
+  start: number;
+  end: number;
+  equity: Point[];
+  metrics: Metrics;
+  benchmark: Benchmark | null;
+  equal_weight: Benchmark;
+  evidence: Evidence;
+  folds: number;
+  folds_beating_equal_weight: number;
 };
 
 export type OptimizeResponse = {
   objective: "sharpe" | "return" | "calmar";
+  period: [number, number];
   combinations: number;
   invalid: number;
-  train_period: [number, number];
-  validation_period: [number, number];
-  baseline: Candidate;
-  best: Candidate[];
+  never_traded: number;
+  baseline: Metrics;
+  folds: Fold[];
+  out_of_sample: OutOfSample;
+  /** Each parameter's values in ascending order. `values` elsewhere follow this order. */
+  params: { path: string; values: unknown[] }[];
+  /** Every combination, the first parameter varying fastest. */
+  surface: Cell[];
+  stability: {
+    beats_equal_weight_pct: number;
+    best_score: number;
+    median_score: number;
+    neighbourhood_score: number;
+    distinct_choices: number;
+  };
+  suggested: { values: unknown[]; strategy: StrategySpec; strategy_hash: string; metrics: Metrics };
+  strategy_hashes: string[];
+};
+
+export type WalkForwardSummary = {
+  folds: number;
+  folds_beating_equal_weight: number;
+  return_pct: number;
+  sharpe: number;
+  equal_weight_return_pct: number;
+  equal_weight_sharpe: number;
+};
+
+/** Dates as YYYY-MM-DD. */
+export type Windows = { start: string; research_end: string; final_start: string; final_end: string };
+
+export type VerdictOutcome = "worth_pursuing" | "not_proven" | "not_worth_pursuing";
+
+export type Verdict = {
+  outcome: VerdictOutcome;
+  label: string;
+  summary: string;
+  checks: { id: string; label: string; passed: boolean; detail: string }[];
+  rules_version: number;
+};
+
+export type Consistency = {
+  folds: { start: number; end: number; return_pct: number; equal_weight_return_pct: number; beat: boolean }[];
+  beating: number;
+};
+
+export type FinalTestResponse = {
+  description: string[];
+  warnings: Issue[];
+  result: {
+    windows: { start: number; research_end: number; final_start: number; final_end: number };
+    research: BacktestResult;
+    final: BacktestResult;
+    consistency: Consistency;
+    walk_forward: WalkForwardSummary | null;
+    verdict: Verdict;
+  };
+};
+
+export type CorporateAction = {
+  symbol: string;
+  kind: "split" | "dividend";
+  /** Ex-date, YYYY-MM-DD. */
+  date: string;
+  /** New shares per old share. */
+  ratio?: number;
+  cash_per_share?: number;
 };
 
 export type SymbolInfo = { symbol: string; name: string; kind: "stock" | "etf" | "crypto"; sector: string };
@@ -127,14 +270,34 @@ export type Snapshot = {
 export type Position = { qty: number; entry_price: number; entry_t: number; entry_fees: number };
 export type Book = { cash: number; positions: Record<string, Position> };
 
-export type EngineOrder = { symbol: string; reason: string } & (
+export type EngineOrder = {
+  symbol: string;
+  reason: string;
+  rule?: number;
+  /** The dollars the rule asked for, when cash didn't stretch to all of it. */
+  clipped_from?: number;
+} & (
   | { type: "buy"; dollars: number }
   | { type: "sell"; fraction: number }
   | { type: "target"; weight: number }
 );
 
-/** What we keep of a backtest alongside a saved strategy. */
-export type BacktestSummary = Omit<BacktestResult, "fills"> & { description: string[] };
+type AddedWithTheFinalTest =
+  | "equal_weight"
+  | "random_selection"
+  | "evidence"
+  | "evidence_benchmark"
+  | "strategy_hash"
+  | "engine_version"
+  | "data_hash"
+  | "config";
+
+/**
+ * What we keep of a backtest alongside a saved strategy. Strategies saved before the locked final
+ * test existed lack the optional fields.
+ */
+export type BacktestSummary = Omit<BacktestResult, "fills" | "returns" | AddedWithTheFinalTest> &
+  Partial<Pick<BacktestResult, AddedWithTheFinalTest>> & { description: string[] };
 
 export class EngineError extends Error {
   constructor(
@@ -176,42 +339,40 @@ async function call<T>(
 export const engine = {
   symbols: (q: string, kind?: string) =>
     call<{ symbols: SymbolInfo[] }>("/v1/symbols", { query: { q, ...(kind ? { kind } : {}) } }).then((r) => r.symbols),
-  snapshot: (symbol: string) => call<Snapshot>("/v1/snapshot", { query: { symbol } }),
+  /** Conditions as of `end`, by default the last completed day. */
+  snapshot: (symbol: string, end?: string) => call<Snapshot>("/v1/snapshot", { query: { symbol, ...(end ? { end } : {}) } }),
+  /** Splits a span into a research period and a window kept for the final test. */
+  reserve: (start: string, end?: string | null) => call<Windows>("/v1/reserve", { query: { start, ...(end ? { end } : {}) } }),
+  /** Splits and dividends by ex-date, both ends included. */
+  actions: (symbols: string[], start: string, end?: string) =>
+    call<{ actions: CorporateAction[] }>("/v1/actions", {
+      query: { symbols: symbols.join(","), start, ...(end ? { end } : {}) },
+      timeoutMs: 30_000,
+    }).then((r) => r.actions),
   validate: (strategy: unknown) => call<ValidateResponse>("/v1/validate", { body: { strategy } }),
-  backtest: (strategy: unknown, start: string, end?: string | null) =>
-    call<BacktestResponse>("/v1/backtest", { body: { strategy, start, end: end ?? undefined } }),
+  backtest: (strategy: unknown, start: string, end?: string | null, trials?: number) =>
+    call<BacktestResponse>("/v1/backtest", { body: { strategy, start, end: end ?? undefined, trials } }),
+  finalTest: (body: Windows & { strategy: unknown; trials: number; walk_forward: WalkForwardSummary | null }) =>
+    call<FinalTestResponse>("/v1/final-test", { body }),
   optimize: (body: {
     strategy: unknown;
     start: string;
     end?: string | null;
     params: { path: string; values: unknown[] }[];
     objective?: string;
-    top?: number;
+    folds?: number;
   }) => call<OptimizeResponse>("/v1/optimize", { body: { ...body, end: body.end ?? undefined } }),
-  /** `lastDecidedT` lets the engine catch up a schedule that came due while the loop was down. */
+  /**
+   * What the strategy wants after the latest close. `lastDecidedT` is the bar it last decided on,
+   * null if it never has; leaving it out assumes the previous bar, so a missed day skips schedules.
+   */
   decide: (strategy: unknown, book: Book, opts: { asOf?: string; lastDecidedT?: number | null } = {}) =>
     call<DecideResponse>("/v1/decide", {
-      body: { strategy, book, as_of: opts.asOf, last_decided_t: opts.lastDecidedT ?? undefined },
+      body: { strategy, book, as_of: opts.asOf, last_decided_t: opts.lastDecidedT },
       timeoutMs: 60_000,
     }),
-  /** Splits and dividends with an ex-date in the period, both ends included. */
-  actions: (symbols: string[], start: string, end: string) =>
-    call<{ actions: CorporateAction[] }>("/v1/actions", { query: { symbols: symbols.join(","), start, end }, timeoutMs: 30_000 }).then(
-      (r) => r.actions,
-    ),
   bars: (symbol: string, start: string) =>
     call<{ bars: { t: number; c: number }[] }>("/v1/bars", { query: { symbol, start }, timeoutMs: 5_000 }).then((r) => r.bars),
-};
-
-export type CorporateAction = {
-  symbol: string;
-  kind: "split" | "dividend";
-  /** The ex-date, YYYY-MM-DD. */
-  date: string;
-  /** Splits: new shares per old one. */
-  ratio?: number;
-  /** Dividends. */
-  cash_per_share?: number;
 };
 
 export type DecideResponse = {
@@ -223,9 +384,10 @@ export type DecideResponse = {
   /** The book marked at that bar's closes. */
   equity: number;
   prices: Record<string, number | null>;
-  /** Symbols whose latest bar is older than it should be. */
-  stale?: string[];
-  engine_version?: string;
+  /** Symbols whose newest bar is older than it should be. */
+  stale: string[];
+  engine_version: string;
+  strategy_hash: string;
 };
 
 /** Keep charts light: at most `max` points, always including the last. */
@@ -238,14 +400,36 @@ export function downsample(points: Point[], max = 400): Point[] {
   return out;
 }
 
-export function summarize(r: BacktestResponse): BacktestSummary {
-  const { fills: _fills, ...rest } = r.result;
+const thin = (b: Benchmark): Benchmark => ({ ...b, equity: downsample(b.equity) });
+
+export function summarize(r: { description: string[]; result: BacktestResult }): BacktestSummary {
+  const { fills: _fills, returns: _returns, ...rest } = r.result;
   void _fills;
+  void _returns;
   return {
     ...rest,
     equity: downsample(rest.equity),
-    benchmark: rest.benchmark && { ...rest.benchmark, equity: downsample(rest.benchmark.equity) },
+    benchmark: rest.benchmark && thin(rest.benchmark),
+    equal_weight: thin(rest.equal_weight),
     trades: rest.trades.slice(-250),
     description: r.description,
+  };
+}
+
+/** What we keep of a parameter search. */
+export type SearchSummary = Omit<OptimizeResponse, "strategy_hashes">;
+
+export function summarizeSearch(r: OptimizeResponse): SearchSummary {
+  const { strategy_hashes: _hashes, ...rest } = r;
+  void _hashes;
+  const o = rest.out_of_sample;
+  return {
+    ...rest,
+    out_of_sample: {
+      ...o,
+      equity: downsample(o.equity),
+      benchmark: o.benchmark && thin(o.benchmark),
+      equal_weight: thin(o.equal_weight),
+    },
   };
 }

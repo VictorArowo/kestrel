@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import type { BacktestSummary, Metrics, Snapshot, StrategySpec, SymbolInfo } from "@/lib/engine";
+import type { BacktestSummary, Metrics, SearchSummary, Snapshot, StrategySpec, SymbolInfo } from "@/lib/engine";
 import { money, num, pct, tone } from "@/lib/format";
+import type { ResearchReport, ResearchState } from "@/lib/research";
 import { EquityChart } from "./equity-chart";
 import { MetricTable } from "./metrics";
+import { ResearchLine, SharpeRanges, Surface, VerdictPanel, WalkForward } from "./research";
 
 /** How each tool reads in the transcript log. */
 export const TOOL_LABELS: Record<string, string> = {
@@ -14,7 +16,8 @@ export const TOOL_LABELS: Record<string, string> = {
   propose_plan: "propose plan",
   validate_strategy: "validate strategy",
   run_backtest: "backtest",
-  optimize_strategy: "optimise parameters",
+  optimize_strategy: "tune parameters, walk-forward",
+  run_final_test: "final test",
   save_strategy: "save strategy",
   propose_deployment: "offer paper trading",
 };
@@ -42,15 +45,18 @@ export function ToolCard({
     case "propose_plan":
       return <PlanCard card={card as PlanData} canApprove={canApprove && !readOnly} onApprove={onApprove} />;
     case "run_backtest":
-      return <BacktestCard card={card as { strategy: StrategySpec; backtest: BacktestSummary }} />;
+      return <BacktestCard card={card as BacktestData} />;
     case "optimize_strategy":
-      return <OptimizeCard card={card as OptimizeData} />;
+      // Sessions recorded before walk-forward tuning stored a train/validation split.
+      return "search" in (card as object) ? <SearchResultCard card={card as SearchData} /> : <OptimizeCard card={card as OptimizeData} />;
+    case "run_final_test":
+      return <FinalTestCard card={card as FinalTestData} />;
     case "save_strategy":
       return <SavedCard card={card as SavedData} />;
     case "propose_deployment":
       return <DeployCard card={card as DeployData} readOnly={readOnly} />;
     case "get_snapshots":
-      return <SnapshotsCard card={card as { snapshots: (Snapshot | { symbol: string; error: string })[] }} />;
+      return <SnapshotsCard card={card as SnapshotsData} />;
     case "validate_strategy":
       return <ValidateCard card={card as { ok: boolean; rules: string[]; issues: { path: string; message: string; severity: string }[] }} />;
     case "search_symbols":
@@ -99,7 +105,9 @@ function PlanCard({ card, canApprove, onApprove }: { card: PlanData; canApprove:
   );
 }
 
-function BacktestCard({ card }: { card: { strategy: StrategySpec; backtest: BacktestSummary } }) {
+type BacktestData = { strategy: StrategySpec; backtest: BacktestSummary; research?: ResearchState };
+
+function BacktestCard({ card }: { card: BacktestData }) {
   const b = card.backtest;
   const bench = b.benchmark;
   return (
@@ -110,15 +118,43 @@ function BacktestCard({ card }: { card: { strategy: StrategySpec; backtest: Back
           {new Date(b.start * 1000).toISOString().slice(0, 10)} to {new Date(b.end * 1000).toISOString().slice(0, 10)}
         </span>
       </div>
-      <div className="grid gap-5 md:grid-cols-[1fr_260px]">
-        <EquityChart equity={b.equity} benchmark={bench?.equity} benchmarkLabel={bench?.symbol} height={200} />
+      {card.research && (
+        <div className="-mt-2 mb-3">
+          <ResearchLine state={card.research} />
+        </div>
+      )}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-[minmax(0,1fr)_330px]">
+        <EquityChart
+          equity={b.equity}
+          benchmark={bench?.equity}
+          benchmarkLabel={bench?.symbol}
+          equalWeight={b.equal_weight?.equity}
+          height={220}
+        />
         <div className="space-y-3">
-          <MetricTable metrics={b.metrics} benchmark={bench?.metrics} benchmarkLabel={bench?.symbol} compact />
+          <MetricTable
+            metrics={b.metrics}
+            benchmark={bench?.metrics}
+            benchmarkLabel={bench?.symbol}
+            equalWeight={b.equal_weight?.metrics}
+            compact
+          />
           <div className="text-2xs text-dim">
             {b.metrics.trades} trades, {pct(b.metrics.win_rate_pct, 0, false)} won, invested {pct(b.metrics.exposure_pct, 0, false)} of the time
+            {!!b.metrics.open_positions && `, ${b.metrics.open_positions} still open (${money(b.metrics.open_pnl)})`}
           </div>
+          {b.random_selection && (
+            <div className="text-2xs text-dim">
+              Beat {pct(b.random_selection.beats_pct, 0, false)} of {b.random_selection.runs} random picks from the same list.
+            </div>
+          )}
         </div>
       </div>
+      {b.evidence && (
+        <div className="mt-4 border-t border-line pt-3 max-w-xl">
+          <SharpeRanges items={[{ label: "sharpe", evidence: b.evidence }]} />
+        </div>
+      )}
       <Rules lines={b.description} />
       {b.warnings.length > 0 && (
         <ul className="mt-2 text-2xs text-amber">
@@ -141,6 +177,50 @@ export function Rules({ lines }: { lines: string[] }) {
         ))}
       </ul>
     </details>
+  );
+}
+
+type SearchData = { search: SearchSummary; research: ResearchState };
+
+function SearchResultCard({ card }: { card: SearchData }) {
+  return (
+    <div className="panel p-4 space-y-5">
+      <ResearchLine state={card.research} />
+      <WalkForward search={card.search} height={180} />
+      <Surface search={card.search} />
+    </div>
+  );
+}
+
+type FinalTestData = { name: string; report: ResearchReport };
+
+function FinalTestCard({ card }: { card: FinalTestData }) {
+  const f = card.report.record?.final;
+  return (
+    <div className="space-y-3">
+      <VerdictPanel report={card.report} />
+      {f && (
+        <div className="panel p-4 grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-[minmax(0,1fr)_330px]">
+          <EquityChart
+            equity={f.equity}
+            benchmark={f.benchmark?.equity}
+            benchmarkLabel={f.benchmark?.symbol}
+            equalWeight={f.equal_weight?.equity}
+            height={200}
+          />
+          <div className="space-y-2">
+            <div className="text-2xs text-dim">{card.name}, final test only</div>
+            <MetricTable
+              metrics={f.metrics}
+              benchmark={f.benchmark?.metrics}
+              benchmarkLabel={f.benchmark?.symbol}
+              equalWeight={f.equal_weight?.metrics}
+              compact
+            />
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -205,20 +285,29 @@ function OptimizeCard({ card }: { card: OptimizeData }) {
   );
 }
 
-type SavedData = { strategyId: string; name: string; description: string[]; metrics: Metrics; benchmark: Metrics | null };
+/** `standing` is missing on sessions recorded before the locked final test existed. */
+type SavedData = { strategyId: string; name: string; metrics: Metrics; standing?: string; final?: Metrics | null };
 
 function SavedCard({ card }: { card: SavedData }) {
   return (
     <Link href={`/strategies/${card.strategyId}`} className="panel p-3 flex flex-wrap items-center gap-x-6 gap-y-1 hover:border-line-strong max-w-2xl">
       <span className="text-ink">{card.name}</span>
-      <span className={`text-xs ${tone(card.metrics.total_return_pct)}`}>{pct(card.metrics.total_return_pct)}</span>
-      <span className="text-xs text-dim">sharpe {num(card.metrics.sharpe)}</span>
+      {card.standing && <span className="text-xs text-ink">{card.standing}</span>}
+      <span className="text-xs text-dim">
+        {card.standing && "research "}
+        <span className={tone(card.metrics.cagr_pct)}>{pct(card.metrics.cagr_pct)}</span> a year
+      </span>
+      {card.final && (
+        <span className="text-xs text-dim">
+          final test <span className={tone(card.final.cagr_pct)}>{pct(card.final.cagr_pct)}</span> a year
+        </span>
+      )}
       <span className="ml-auto text-xs text-amber">open strategy page</span>
     </Link>
   );
 }
 
-type DeployData = { strategyId: string; name: string; initialCash: number; note: string; metrics: Metrics };
+type DeployData = { strategyId: string; name: string; initialCash: number; note: string; standing?: string };
 
 function DeployCard({ card, readOnly }: { card: DeployData; readOnly: boolean }) {
   const [cash, setCash] = useState(card.initialCash);
@@ -237,7 +326,10 @@ function DeployCard({ card, readOnly }: { card: DeployData; readOnly: boolean })
   }
   return (
     <div className="panel p-4 max-w-2xl border-amber-deep">
-      <div className="text-ink">Paper trade {card.name}</div>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <span className="text-ink">Paper trade {card.name}</span>
+        {card.standing && <span className="text-2xs text-dim">{card.standing}</span>}
+      </div>
       <p className="text-xs text-dim mt-1">{card.note}</p>
       {readOnly ? (
         <p className="mt-3 text-2xs text-faint">In the demo, only the owner can deploy.</p>
@@ -268,9 +360,12 @@ function DeployCard({ card, readOnly }: { card: DeployData; readOnly: boolean })
   );
 }
 
-function SnapshotsCard({ card }: { card: { snapshots: (Snapshot | { symbol: string; error: string })[] } }) {
+type SnapshotsData = { asOf?: string; snapshots: (Snapshot | { symbol: string; error: string })[] };
+
+function SnapshotsCard({ card }: { card: SnapshotsData }) {
   return (
     <div className="panel px-4 py-2 overflow-x-auto">
+      {card.asOf && <div className="text-2xs text-dim pt-1">as of {card.asOf}, where research ends. Later dates are locked.</div>}
       <table className="w-full text-xs">
         <thead>
           <tr className="text-dim text-left">
