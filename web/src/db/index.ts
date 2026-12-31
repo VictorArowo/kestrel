@@ -1,6 +1,9 @@
 import { createClient, type Client } from "@libsql/client";
 import { drizzle, type LibSQLDatabase } from "drizzle-orm/libsql";
-import * as schema from "./schema";
+import * as research from "./research";
+import * as tables from "./schema";
+
+const schema = { ...tables, ...research };
 
 /**
  * SQLite through libSQL. Locally (and on a server) DATABASE_URL is a file, by default
@@ -40,3 +43,4 @@ export const db = new Proxy({} as Db, {
   },
 });
 export * from "./schema";
+export * from "./research";

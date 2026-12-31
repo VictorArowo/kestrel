@@ -10,7 +10,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "typecheck": "next typegen && tsc --noEmit",
-    "paper": "tsx --tsconfig tsconfig.json scripts/paper.ts"
+    "paper": "tsx --tsconfig tsconfig.json scripts/paper.ts",
+    "test:research": "tsx --tsconfig tsconfig.json --test src/agent/protocol.test.ts"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",
