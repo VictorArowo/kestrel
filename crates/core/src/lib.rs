@@ -11,9 +11,11 @@ pub mod indicators;
 pub mod metrics;
 pub mod optimize;
 pub mod provenance;
+pub mod research;
 pub mod rng;
 pub mod strategy;
 pub mod validate;
+pub mod verdict;
 
 pub use backtest::{BacktestConfig, BacktestResult};
 pub use bar::Bar;
