@@ -1,0 +1,3142 @@
+{
+  "end": "2026-12-30",
+  "engine_version": "0.1.0+99ac94939ab6",
+  "results": [
+    {
+      "claim": {
+        "benchmark": "SPY",
+        "claim": "Own stocks only while the 50-day average is above the 200-day average, and you'll miss the crashes.",
+        "differences": [
+          "Trades at the next day's open, not the close it decided on."
+        ],
+        "id": "golden-cross",
+        "name": "Golden cross",
+        "published": "before 1992",
+        "source": "Market folklore. Moving-average rules like it were tested by Brock, Lakonishok and LeBaron (1992).",
+        "start": "2017-02-01",
+        "strategy": {
+          "name": "Golden cross",
+          "rules": [
+            {
+              "then": {
+                "buy": {
+                  "percent_of_portfolio": 100.0
+                }
+              },
+              "when": {
+                "gt": [
+                  {
+                    "sma": {
+                      "period": 50
+                    }
+                  },
+                  {
+                    "sma": {
+                      "period": 200
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "then": {
+                "sell": {}
+              },
+              "when": {
+                "lt": [
+                  {
+                    "sma": {
+                      "period": 50
+                    }
+                  },
+                  {
+                    "sma": {
+                      "period": 200
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "universe": {
+            "symbols": [
+              "SPY"
+            ]
+          }
+        }
+      },
+      "result": {
+        "alpha_ci95": [
+          -5.822793147096168,
+          4.094796407387797
+        ],
+        "alpha_pct": -0.8639983698541857,
+        "benchmark": {
+          "cagr_pct": 14.1980959031075,
+          "max_drawdown_pct": -33.79537523237989,
+          "sharpe": 0.6949125926427592,
+          "total_return_pct": 272.6492670718625
+        },
+        "beta": 0.7261774737054051,
+        "cash_pct": 16.218386190285024,
+        "end": 1798588800,
+        "fills": 9,
+        "outcome": "fell_short",
+        "p_value": 0.6336346682812743,
+        "start": 1485907200,
+        "strategy": {
+          "cagr_pct": 9.887462188883589,
+          "max_drawdown_pct": -33.79537523237989,
+          "sharpe": 0.5358614300017079,
+          "total_return_pct": 154.52225034353805
+        },
+        "warnings": []
+      },
+      "rules": [
+        "Trades SPY.",
+        "Buy 100% of the portfolio when SMA(50) > SMA(200).",
+        "Sell the position when SMA(50) < SMA(200)."
+      ],
+      "strategy_hash": "136ad62fcbc5da3a4fa888efbfc6a81e89c3a2b64dae454ceed8826c3fcd62ff",
+      "survives_holm": false,
+      "without_costs": {
+        "alpha_ci95": [
+          -5.774277599241624,
+          4.138229565707392
+        ],
+        "alpha_pct": -0.8180240167671157,
+        "benchmark": {
+          "cagr_pct": 14.1980959031075,
+          "max_drawdown_pct": -33.79537523237989,
+          "sharpe": 0.6949125926427592,
+          "total_return_pct": 272.6492670718625
+        },
+        "beta": 0.7261210381116289,
+        "cash_pct": 16.218386190285024,
+        "end": 1798588800,
+        "fills": 9,
+        "outcome": "fell_short",
+        "p_value": 0.626837836503993,
+        "start": 1485907200,
+        "strategy": {
+          "cagr_pct": 9.9373771251398,
+          "max_drawdown_pct": -33.795375232379875,
+          "sharpe": 0.5388447701206387,
+          "total_return_pct": 155.67010085756135
+        },
+        "warnings": []
+      }
+    },
+    {
+      "claim": {
+        "benchmark": "BTC/USD",
+        "claim": "The same signal, applied to Bitcoin, catches the bull runs and skips the winters.",
+        "differences": [
+          "Alpaca's Bitcoin history starts in 2021, so the test starts that August.",
+          "Trades at the next day's open, not the close it decided on."
+        ],
+        "id": "golden-cross-bitcoin",
+        "name": "Golden cross on Bitcoin",
+        "published": "before 2021",
+        "source": "Repeated widely in the crypto press.",
+        "start": "2021-08-01",
+        "strategy": {
+          "name": "Golden cross on Bitcoin",
+          "rules": [
+            {
+              "then": {
+                "buy": {
+                  "percent_of_portfolio": 100.0
+                }
+              },
+              "when": {
+                "gt": [
+                  {
+                    "sma": {
+                      "period": 50
+                    }
+                  },
+                  {
+                    "sma": {
+                      "period": 200
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "then": {
+                "sell": {}
+              },
+              "when": {
+                "lt": [
+                  {
+                    "sma": {
+                      "period": 50
+                    }
+                  },
+                  {
+                    "sma": {
+                      "period": 200
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "universe": {
+            "symbols": [
+              "BTC/USD"
+            ]
+          }
+        }
+      },
+      "result": {
+        "alpha_ci95": [
+          -26.857641903715145,
+          18.45453895938776
+        ],
+        "alpha_pct": -4.201551472163692,
+        "benchmark": {
+          "cagr_pct": 4.244689139377766,
+          "max_drawdown_pct": -76.68092653528402,
+          "sharpe": 0.2764745391560148,
+          "total_return_pct": 25.23367154880716
+        },
+        "beta": 0.4926038680783042,
+        "cash_pct": 46.9903894790086,
+        "end": 1798588800,
+        "fills": 12,
+        "outcome": "fell_short",
+        "p_value": 0.6418744155819642,
+        "start": 1627776000,
+        "strategy": {
+          "cagr_pct": -0.3501486720554059,
+          "max_drawdown_pct": -62.85557844984846,
+          "sharpe": 0.08042391261479997,
+          "total_return_pct": -1.8806768245592909
+        },
+        "warnings": []
+      },
+      "rules": [
+        "Trades BTC/USD.",
+        "Buy 100% of the portfolio when SMA(50) > SMA(200).",
+        "Sell the position when SMA(50) < SMA(200)."
+      ],
+      "strategy_hash": "26b4c85381d5f687c2f9d44818eb9871ac137bb874200ad73dc5cf57f80d128f",
+      "survives_holm": false,
+      "without_costs": {
+        "alpha_ci95": [
+          -26.142863134581724,
+          19.074241235629003
+        ],
+        "alpha_pct": -3.5343109494763603,
+        "benchmark": {
+          "cagr_pct": 4.244689139377766,
+          "max_drawdown_pct": -76.68092653528402,
+          "sharpe": 0.2764745391560148,
+          "total_return_pct": 25.23367154880716
+        },
+        "beta": 0.49232577492814117,
+        "cash_pct": 46.9903894790086,
+        "end": 1798588800,
+        "fills": 12,
+        "outcome": "fell_short",
+        "p_value": 0.6203476075029211,
+        "start": 1627776000,
+        "strategy": {
+          "cagr_pct": 0.31478413064518485,
+          "max_drawdown_pct": -62.30430612098552,
+          "sharpe": 0.09837595170732412,
+          "total_return_pct": 1.7157179530334687
+        },
+        "warnings": [
+          "1 buy was smaller than the rules asked for because cash ran short; buys from the same rule shared it equally"
+        ]
+      }
+    },
+    {
+      "claim": {
+        "benchmark": "SPY",
+        "claim": "Hold each of five asset classes only while it's above its 10-month average: equity-like returns with bond-like risk.",
+        "differences": [
+          "Uses funds that track the paper's indexes, and a 210-day average for ten months.",
+          "Decides on the first close of the month and trades the next morning, not on the last close of the month before."
+        ],
+        "id": "ten-month-average",
+        "name": "Faber's 10-month average",
+        "published": "2007",
+        "source": "Meb Faber, A Quantitative Approach to Tactical Asset Allocation (2007).",
+        "start": "2017-02-01",
+        "strategy": {
+          "name": "Faber's 10-month average",
+          "rules": [
+            {
+              "then": {
+                "rebalance": {
+                  "by": {
+                    "return": {
+                      "period": 21
+                    }
+                  },
+                  "filter": {
+                    "gt": [
+                      {
+                        "price": {}
+                      },
+                      {
+                        "sma": {
+                          "period": 210
+                        }
+                      }
+                    ]
+                  },
+                  "top": 5
+                }
+              },
+              "when": {
+                "schedule": "monthly"
+              }
+            }
+          ],
+          "universe": {
+            "symbols": [
+              "SPY",
+              "EFA",
+              "IEF",
+              "GSG",
+              "VNQ"
+            ]
+          }
+        }
+      },
+      "result": {
+        "alpha_ci95": [
+          -4.086000454885476,
+          2.555867048655695
+        ],
+        "alpha_pct": -0.7650667031148902,
+        "benchmark": {
+          "cagr_pct": 14.1980959031075,
+          "max_drawdown_pct": -33.79537523237989,
+          "sharpe": 0.6949125926427592,
+          "total_return_pct": 272.6492670718625
+        },
+        "beta": 0.2979791498507301,
+        "cash_pct": 31.234276628845002,
+        "end": 1798588800,
+        "fills": 227,
+        "outcome": "fell_short",
+        "p_value": 0.6741964260153905,
+        "start": 1485907200,
+        "strategy": {
+          "cagr_pct": 5.19273763256729,
+          "max_drawdown_pct": -16.532753058398264,
+          "sharpe": 0.39142010129567434,
+          "total_return_pct": 65.13574405976519
+        },
+        "warnings": [
+          "4 buys were smaller than the rules asked for because cash ran short; buys from the same rule shared it equally",
+          "1 buy was skipped for lack of cash"
+        ]
+      },
+      "rules": [
+        "Trades SPY, EFA, IEF, GSG and VNQ.",
+        "At the start of each month, hold the 5 symbols with the highest 21-day return % at equal weight, among those where price > SMA(210)."
+      ],
+      "strategy_hash": "03058514f145d0c8155f8b283464a110b39daf1e5fa348e91455a6e1a026c06f",
+      "survives_holm": false,
+      "without_costs": {
+        "alpha_ci95": [
+          -3.980317162350913,
+          2.65638846388854
+        ],
+        "alpha_pct": -0.6619643492311866,
+        "benchmark": {
+          "cagr_pct": 14.1980959031075,
+          "max_drawdown_pct": -33.79537523237989,
+          "sharpe": 0.6949125926427592,
+          "total_return_pct": 272.6492670718625
+        },
+        "beta": 0.2979979880744471,
+        "cash_pct": 31.23746094085609,
+        "end": 1798588800,
+        "fills": 227,
+        "outcome": "fell_short",
+        "p_value": 0.6520958565931527,
+        "start": 1485907200,
+        "strategy": {
+          "cagr_pct": 5.301417268204189,
+          "max_drawdown_pct": -16.514404837962182,
+          "sharpe": 0.4050166419644535,
+          "total_return_pct": 66.83399254337826
+        },
+        "warnings": [
+          "4 buys were smaller than the rules asked for because cash ran short; buys from the same rule shared it equally",
+          "1 buy was skipped for lack of cash"
+        ]
+      }
+    },
+    {
+      "claim": {
+        "benchmark": "SPY",
+        "claim": "Hold twice-leveraged stocks above the 200-day average and Treasury bills below it, and beat the market with less risk.",
+        "differences": [
+          "Uses the 2x fund SSO, including its real costs.",
+          "Trades at the next day's open, not the close it decided on."
+        ],
+        "id": "leverage-for-the-long-run",
+        "name": "Leverage for the Long Run",
+        "published": "March 2016",
+        "source": "Michael Gayed and Charlie Bilello, Leverage for the Long Run (March 2016).",
+        "start": "2017-02-01",
+        "strategy": {
+          "name": "Leverage for the Long Run",
+          "rules": [
+            {
+              "then": {
+                "buy": {
+                  "percent_of_portfolio": 100.0
+                }
+              },
+              "when": {
+                "gt": [
+                  {
+                    "price": {
+                      "symbol": "SPY"
+                    }
+                  },
+                  {
+                    "sma": {
+                      "period": 200,
+                      "symbol": "SPY"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "then": {
+                "sell": {}
+              },
+              "when": {
+                "lt": [
+                  {
+                    "price": {
+                      "symbol": "SPY"
+                    }
+                  },
+                  {
+                    "sma": {
+                      "period": 200,
+                      "symbol": "SPY"
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "universe": {
+            "symbols": [
+              "SSO"
+            ]
+          }
+        }
+      },
+      "result": {
+        "alpha_ci95": [
+          -9.127134505382724,
+          14.280897450044725
+        ],
+        "alpha_pct": 2.5768814723310003,
+        "benchmark": {
+          "cagr_pct": 14.1980959031075,
+          "max_drawdown_pct": -33.79537523237989,
+          "sharpe": 0.6949125926427592,
+          "total_return_pct": 272.6492670718625
+        },
+        "beta": 0.9051316210916532,
+        "cash_pct": 17.02127659574468,
+        "end": 1798588800,
+        "fills": 55,
+        "outcome": "cant_tell",
+        "p_value": 0.33304272375496946,
+        "start": 1485907200,
+        "strategy": {
+          "cagr_pct": 14.201321543109312,
+          "max_drawdown_pct": -36.08714164559894,
+          "sharpe": 0.569566287101059,
+          "total_return_pct": 272.75357331498816
+        },
+        "warnings": [
+          "1 buy was smaller than the rules asked for because cash ran short; buys from the same rule shared it equally",
+          "simply holding SSO returned 21.1% a year against 14.2% for SPY: the list was probably chosen knowing how it turned out, so beating SPY proves little. Compare with equal weight instead"
+        ]
+      },
+      "rules": [
+        "Trades SSO.",
+        "Buy 100% of the portfolio when SPY price > SPY SMA(200).",
+        "Sell the position when SPY price < SPY SMA(200)."
+      ],
+      "strategy_hash": "5f77a48f7bacc2486f94976fb0f73049dc217781b492b438bd0fb9ac4c83b277",
+      "survives_holm": false,
+      "without_costs": {
+        "alpha_ci95": [
+          -8.819555108970437,
+          14.528946483519803
+        ],
+        "alpha_pct": 2.8546956872746825,
+        "benchmark": {
+          "cagr_pct": 14.1980959031075,
+          "max_drawdown_pct": -33.79537523237989,
+          "sharpe": 0.6949125926427592,
+          "total_return_pct": 272.6492670718625
+        },
+        "beta": 0.9050700857844076,
+        "cash_pct": 17.02127659574468,
+        "end": 1798588800,
+        "fills": 55,
+        "outcome": "cant_tell",
+        "p_value": 0.31587379208236566,
+        "start": 1485907200,
+        "strategy": {
+          "cagr_pct": 14.518696571263522,
+          "max_drawdown_pct": -35.895128727996905,
+          "sharpe": 0.5809603255619282,
+          "total_return_pct": 283.1456840951078
+        },
+        "warnings": [
+          "3 buys were smaller than the rules asked for because cash ran short; buys from the same rule shared it equally",
+          "simply holding SSO returned 21.1% a year against 14.2% for SPY: the list was probably chosen knowing how it turned out, so beating SPY proves little. Compare with equal weight instead"
+        ]
+      }
+    },
+    {
+      "claim": {
+        "benchmark": "SPY",
+        "claim": "Buy when the MACD line is above its signal line and sell when it falls below.",
+        "differences": [
+          "Trades at the next day's open, not the close it decided on."
+        ],
+        "id": "macd",
+        "name": "MACD crossover",
+        "published": "1970s",
+        "source": "Gerald Appel, late 1970s. Standard 12, 26 and 9 day settings.",
+        "start": "2017-02-01",
+        "strategy": {
+          "name": "MACD crossover",
+          "rules": [
+            {
+              "then": {
+                "buy": {
+                  "percent_of_portfolio": 100.0
+                }
+              },
+              "when": {
+                "gt": [
+                  {
+                    "macd": {
+                      "fast": 12,
+                      "line": "macd",
+                      "signal": 9,
+                      "slow": 26
+                    }
+                  },
+                  {
+                    "macd": {
+                      "fast": 12,
+                      "line": "signal",
+                      "signal": 9,
+                      "slow": 26
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "then": {
+                "sell": {}
+              },
+              "when": {
+                "lt": [
+                  {
+                    "macd": {
+                      "fast": 12,
+                      "line": "macd",
+                      "signal": 9,
+                      "slow": 26
+                    }
+                  },
+                  {
+                    "macd": {
+                      "fast": 12,
+                      "line": "signal",
+                      "signal": 9,
+                      "slow": 26
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "universe": {
+            "symbols": [
+              "SPY"
+            ]
+          }
+        }
+      },
+      "result": {
+        "alpha_ci95": [
+          -5.123804743974615,
+          5.57017355870744
+        ],
+        "alpha_pct": 0.22318440736641237,
+        "benchmark": {
+          "cagr_pct": 14.1980959031075,
+          "max_drawdown_pct": -33.79537523237989,
+          "sharpe": 0.6949125926427592,
+          "total_return_pct": 272.6492670718625
+        },
+        "beta": 0.32964695208208555,
+        "cash_pct": 48.494580489763145,
+        "end": 1798588800,
+        "fills": 217,
+        "outcome": "cant_tell",
+        "p_value": 0.4673991473608876,
+        "start": 1485907200,
+        "strategy": {
+          "cagr_pct": 6.393716320398979,
+          "max_drawdown_pct": -15.30996598309543,
+          "sharpe": 0.4199334815686475,
+          "total_return_pct": 84.79538039740142
+        },
+        "warnings": [
+          "5 buys were smaller than the rules asked for because cash ran short; buys from the same rule shared it equally"
+        ]
+      },
+      "rules": [
+        "Trades SPY.",
+        "Buy 100% of the portfolio when MACD(12,26,9) > MACD signal(12,26,9).",
+        "Sell the position when MACD(12,26,9) < MACD signal(12,26,9)."
+      ],
+      "strategy_hash": "a5c844c5849e5f211ca6be34f270b3d213ee56a66195cdab76b73286601ca7ca",
+      "survives_holm": false,
+      "without_costs": {
+        "alpha_ci95": [
+          -3.9676222492447377,
+          6.6052963391237105
+        ],
+        "alpha_pct": 1.3188370449394864,
+        "benchmark": {
+          "cagr_pct": 14.1980959031075,
+          "max_drawdown_pct": -33.79537523237989,
+          "sharpe": 0.6949125926427592,
+          "total_return_pct": 272.6492670718625
+        },
+        "beta": 0.32956391765810944,
+        "cash_pct": 48.494580489763145,
+        "end": 1798588800,
+        "fills": 217,
+        "outcome": "cant_tell",
+        "p_value": 0.31243458698049975,
+        "start": 1485907200,
+        "strategy": {
+          "cagr_pct": 7.565118208434951,
+          "max_drawdown_pct": -14.715084344621964,
+          "sharpe": 0.5258878897052098,
+          "total_return_pct": 105.97273952880819
+        },
+        "warnings": [
+          "7 buys were smaller than the rules asked for because cash ran short; buys from the same rule shared it equally"
+        ]
+      }
+    },
+    {
+      "claim": {
+        "benchmark": "SPY",
+        "claim": "Buy when RSI says oversold, below 30, and sell when it says overbought, above 70.",
+        "differences": [
+          "Trades at the next day's open, not the close it decided on."
+        ],
+        "id": "rsi-30-70",
+        "name": "RSI 30/70",
+        "published": "1978",
+        "source": "Built on Welles Wilder's RSI, New Concepts in Technical Trading Systems (1978).",
+        "start": "2017-02-01",
+        "strategy": {
+          "name": "RSI 30/70",
+          "rules": [
+            {
+              "then": {
+                "buy": {
+                  "percent_of_portfolio": 100.0
+                }
+              },
+              "when": {
+                "lt": [
+                  {
+                    "rsi": {
+                      "period": 14
+                    }
+                  },
+                  30.0
+                ]
+              }
+            },
+            {
+              "then": {
+                "sell": {}
+              },
+              "when": {
+                "gt": [
+                  {
+                    "rsi": {
+                      "period": 14
+                    }
+                  },
+                  70.0
+                ]
+              }
+            }
+          ],
+          "universe": {
+            "symbols": [
+              "SPY"
+            ]
+          }
+        }
+      },
+      "result": {
+        "alpha_ci95": [
+          -6.929211472215462,
+          4.143646831942082
+        ],
+        "alpha_pct": -1.3927823201366896,
+        "benchmark": {
+          "cagr_pct": 14.1980959031075,
+          "max_drawdown_pct": -33.79537523237989,
+          "sharpe": 0.6949125926427592,
+          "total_return_pct": 272.6492670718625
+        },
+        "beta": 0.6468225381457328,
+        "cash_pct": 67.52308309915696,
+        "end": 1798588800,
+        "fills": 19,
+        "outcome": "fell_short",
+        "p_value": 0.6890156541020598,
+        "start": 1485907200,
+        "strategy": {
+          "cagr_pct": 8.364673706657033,
+          "max_drawdown_pct": -28.734010158016833,
+          "sharpe": 0.46140128917679846,
+          "total_return_pct": 121.65495475907191
+        },
+        "warnings": [
+          "1 buy was smaller than the rules asked for because cash ran short; buys from the same rule shared it equally"
+        ]
+      },
+      "rules": [
+        "Trades SPY.",
+        "Buy 100% of the portfolio when RSI(14) < 30.",
+        "Sell the position when RSI(14) > 70."
+      ],
+      "strategy_hash": "ff3fb3e15bc2f490ac1c14c5be33973835e7cb56cfcfb730070df0a0eb8b0904",
+      "survives_holm": false,
+      "without_costs": {
+        "alpha_ci95": [
+          -6.847657490693466,
+          4.250583251947139
+        ],
+        "alpha_pct": -1.298537119373164,
+        "benchmark": {
+          "cagr_pct": 14.1980959031075,
+          "max_drawdown_pct": -33.79537523237989,
+          "sharpe": 0.6949125926427592,
+          "total_return_pct": 272.6492670718625
+        },
+        "beta": 0.6469569368552702,
+        "cash_pct": 67.52308309915696,
+        "end": 1798588800,
+        "fills": 19,
+        "outcome": "fell_short",
+        "p_value": 0.6767560857054553,
+        "start": 1485907200,
+        "strategy": {
+          "cagr_pct": 8.468617552540604,
+          "max_drawdown_pct": -28.69838192149059,
+          "sharpe": 0.4679936595964231,
+          "total_return_pct": 123.77060112405833
+        },
+        "warnings": [
+          "2 buys were smaller than the rules asked for because cash ran short; buys from the same rule shared it equally"
+        ]
+      }
+    },
+    {
+      "claim": {
+        "benchmark": "SPY",
+        "claim": "In an uptrend, buy sharp two-day dips and sell the bounce.",
+        "differences": [
+          "The book buys and sells at the close. Trades at the next day's open, not the close it decided on."
+        ],
+        "id": "rsi-2",
+        "name": "Connors' RSI(2)",
+        "published": "2008",
+        "source": "Larry Connors and Cesar Alvarez, Short Term Trading Strategies That Work (2008).",
+        "start": "2017-02-01",
+        "strategy": {
+          "name": "Connors' RSI(2)",
+          "rules": [
+            {
+              "then": {
+                "buy": {
+                  "percent_of_portfolio": 100.0
+                }
+              },
+              "when": {
+                "all": [
+                  {
+                    "gt": [
+                      {
+                        "price": {}
+                      },
+                      {
+                        "sma": {
+                          "period": 200
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "lt": [
+                      {
+                        "rsi": {
+                          "period": 2
+                        }
+                      },
+                      5.0
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "then": {
+                "sell": {}
+              },
+              "when": {
+                "gt": [
+                  {
+                    "price": {}
+                  },
+                  {
+                    "sma": {
+                      "period": 5
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "universe": {
+            "symbols": [
+              "SPY"
+            ]
+          }
+        }
+      },
+      "result": {
+        "alpha_ci95": [
+          -2.1108076558459645,
+          3.432358129205895
+        ],
+        "alpha_pct": 0.6607752366799651,
+        "benchmark": {
+          "cagr_pct": 14.1980959031075,
+          "max_drawdown_pct": -33.79537523237989,
+          "sharpe": 0.6949125926427592,
+          "total_return_pct": 272.6492670718625
+        },
+        "beta": 0.08985990875904222,
+        "cash_pct": 93.9783219590526,
+        "end": 1798588800,
+        "fills": 96,
+        "outcome": "cant_tell",
+        "p_value": 0.32015100043691724,
+        "start": 1485907200,
+        "strategy": {
+          "cagr_pct": 4.104692777775765,
+          "max_drawdown_pct": -8.729046862226475,
+          "sharpe": 0.33007739460666263,
+          "total_return_pct": 48.97065487254242
+        },
+        "warnings": [
+          "4 buys were smaller than the rules asked for because cash ran short; buys from the same rule shared it equally"
+        ]
+      },
+      "rules": [
+        "Trades SPY.",
+        "Buy 100% of the portfolio when price > SMA(200) and RSI(2) < 5.",
+        "Sell the position when price > SMA(5)."
+      ],
+      "strategy_hash": "30f78bddc48d7d9634e7403a34762f499f3902adc48549235b62bb32e2cc8a67",
+      "survives_holm": false,
+      "without_costs": {
+        "alpha_ci95": [
+          -1.648731173826026,
+          3.9375017075718826
+        ],
+        "alpha_pct": 1.144385266872928,
+        "benchmark": {
+          "cagr_pct": 14.1980959031075,
+          "max_drawdown_pct": -33.79537523237989,
+          "sharpe": 0.6949125926427592,
+          "total_return_pct": 272.6492670718625
+        },
+        "beta": 0.08992463387239702,
+        "cash_pct": 93.9783219590526,
+        "end": 1798588800,
+        "fills": 96,
+        "outcome": "cant_tell",
+        "p_value": 0.2109789390385397,
+        "start": 1485907200,
+        "strategy": {
+          "cagr_pct": 4.610222559643762,
+          "max_drawdown_pct": -8.637730250783015,
+          "sharpe": 0.4196671388527956,
+          "total_return_pct": 56.295315292984704
+        },
+        "warnings": [
+          "3 buys were smaller than the rules asked for because cash ran short; buys from the same rule shared it equally"
+        ]
+      }
+    },
+    {
+      "claim": {
+        "benchmark": "SPY",
+        "claim": "In an uptrend, buy a 7-day closing low and sell a 7-day closing high.",
+        "differences": [
+          "The book buys and sells at the close. Trades at the next day's open, not the close it decided on."
+        ],
+        "id": "double-7",
+        "name": "Double 7s",
+        "published": "2008",
+        "source": "Larry Connors and Cesar Alvarez, Short Term Trading Strategies That Work (2008).",
+        "start": "2017-02-01",
+        "strategy": {
+          "name": "Double 7s",
+          "rules": [
+            {
+              "then": {
+                "buy": {
+                  "percent_of_portfolio": 100.0
+                }
+              },
+              "when": {
+                "all": [
+                  {
+                    "gt": [
+                      {
+                        "price": {}
+                      },
+                      {
+                        "sma": {
+                          "period": 200
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "lte": [
+                      {
+                        "price": {}
+                      },
+                      {
+                        "lowest": {
+                          "period": 7
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "then": {
+                "sell": {}
+              },
+              "when": {
+                "gte": [
+                  {
+                    "price": {}
+                  },
+                  {
+                    "highest": {
+                      "period": 7
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "universe": {
+            "symbols": [
+              "SPY"
+            ]
+          }
+        }
+      },
+      "result": {
+        "alpha_ci95": [
+          -4.782393724380414,
+          4.961573257982013
+        ],
+        "alpha_pct": 0.08958976680079943,
+        "benchmark": {
+          "cagr_pct": 14.1980959031075,
+          "max_drawdown_pct": -33.79537523237989,
+          "sharpe": 0.6949125926427592,
+          "total_return_pct": 272.6492670718625
+        },
+        "beta": 0.30621383163042076,
+        "cash_pct": 69.40987555198716,
+        "end": 1798588800,
+        "fills": 192,
+        "outcome": "cant_tell",
+        "p_value": 0.4856246694975087,
+        "start": 1485907200,
+        "strategy": {
+          "cagr_pct": 5.983441401387757,
+          "max_drawdown_pct": -11.876836420620762,
+          "sharpe": 0.39450451345540677,
+          "total_return_pct": 77.85471944564948
+        },
+        "warnings": [
+          "8 buys were smaller than the rules asked for because cash ran short; buys from the same rule shared it equally"
+        ]
+      },
+      "rules": [
+        "Trades SPY.",
+        "Buy 100% of the portfolio when price > SMA(200) and price ≤ 7-day low.",
+        "Sell the position when price ≥ 7-day high."
+      ],
+      "strategy_hash": "915c82cc2d67e9e78b7bb7e772ab14198cd6954a94a21aa9155faff8f6a84a6e",
+      "survives_holm": false,
+      "without_costs": {
+        "alpha_ci95": [
+          -3.857149682235121,
+          5.97251834805992
+        ],
+        "alpha_pct": 1.0576843329123995,
+        "benchmark": {
+          "cagr_pct": 14.1980959031075,
+          "max_drawdown_pct": -33.79537523237989,
+          "sharpe": 0.6949125926427592,
+          "total_return_pct": 272.6492670718625
+        },
+        "beta": 0.3063040999767845,
+        "cash_pct": 69.40987555198716,
+        "end": 1798588800,
+        "fills": 192,
+        "outcome": "cant_tell",
+        "p_value": 0.33658948526442,
+        "start": 1485907200,
+        "strategy": {
+          "cagr_pct": 7.015231668891775,
+          "max_drawdown_pct": -11.788675013145177,
+          "sharpe": 0.4918636187141906,
+          "total_return_pct": 95.77411468909625
+        },
+        "warnings": [
+          "6 buys were smaller than the rules asked for because cash ran short; buys from the same rule shared it equally"
+        ]
+      }
+    },
+    {
+      "claim": {
+        "benchmark": "SPY",
+        "claim": "Buy when a fund closes near the bottom of its day's range and sell when it closes near the top.",
+        "differences": [
+          "Long only, with the commonly quoted cut-offs of 0.2 and 0.8.",
+          "The study trades at the close. Trades at the next day's open, not the close it decided on."
+        ],
+        "id": "internal-bar-strength",
+        "name": "Internal bar strength",
+        "published": "2013",
+        "source": "Alexandros Pagonidis, The IBS Effect: Mean Reversion in Equity ETFs (2013).",
+        "start": "2017-02-01",
+        "strategy": {
+          "name": "Internal bar strength",
+          "rules": [
+            {
+              "then": {
+                "buy": {
+                  "percent_of_portfolio": 100.0
+                }
+              },
+              "when": {
+                "lt": [
+                  {
+                    "div": [
+                      {
+                        "sub": [
+                          {
+                            "price": {}
+                          },
+                          {
+                            "low": {}
+                          }
+                        ]
+                      },
+                      {
+                        "sub": [
+                          {
+                            "high": {}
+                          },
+                          {
+                            "low": {}
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  0.2
+                ]
+              }
+            },
+            {
+              "then": {
+                "sell": {}
+              },
+              "when": {
+                "gt": [
+                  {
+                    "div": [
+                      {
+                        "sub": [
+                          {
+                            "price": {}
+                          },
+                          {
+                            "low": {}
+                          }
+                        ]
+                      },
+                      {
+                        "sub": [
+                          {
+                            "high": {}
+                          },
+                          {
+                            "low": {}
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  0.8
+                ]
+              }
+            }
+          ],
+          "universe": {
+            "symbols": [
+              "SPY"
+            ]
+          }
+        }
+      },
+      "result": {
+        "alpha_ci95": [
+          -4.5840182864546275,
+          5.758770077192739
+        ],
+        "alpha_pct": 0.5873758953690555,
+        "benchmark": {
+          "cagr_pct": 14.1980959031075,
+          "max_drawdown_pct": -33.79537523237989,
+          "sharpe": 0.6949125926427592,
+          "total_return_pct": 272.6492670718625
+        },
+        "beta": 0.4673147799098651,
+        "cash_pct": 62.62545162585307,
+        "end": 1798588800,
+        "fills": 542,
+        "outcome": "cant_tell",
+        "p_value": 0.4119171696181916,
+        "start": 1485907200,
+        "strategy": {
+          "cagr_pct": 8.421453620121921,
+          "max_drawdown_pct": -18.609261090990813,
+          "sharpe": 0.5288967378965002,
+          "total_return_pct": 122.80839896427747
+        },
+        "warnings": [
+          "18 buys were smaller than the rules asked for because cash ran short; buys from the same rule shared it equally"
+        ]
+      },
+      "rules": [
+        "Trades SPY.",
+        "Buy 100% of the portfolio when (price − low) ÷ (high − low) < 0.2.",
+        "Sell the position when (price − low) ÷ (high − low) > 0.8."
+      ],
+      "strategy_hash": "627af8bf4f31f15219c959148c9adac31fe062934cfdf3994160a390ebd47b64",
+      "survives_holm": false,
+      "without_costs": {
+        "alpha_ci95": [
+          -1.911722764923696,
+          8.5457365448955
+        ],
+        "alpha_pct": 3.317006889985901,
+        "benchmark": {
+          "cagr_pct": 14.1980959031075,
+          "max_drawdown_pct": -33.79537523237989,
+          "sharpe": 0.6949125926427592,
+          "total_return_pct": 272.6492670718625
+        },
+        "beta": 0.4677223420382745,
+        "cash_pct": 62.62545162585307,
+        "end": 1798588800,
+        "fills": 542,
+        "outcome": "cant_tell",
+        "p_value": 0.10686687798541838,
+        "start": 1485907200,
+        "strategy": {
+          "cagr_pct": 11.427623439001122,
+          "max_drawdown_pct": -16.757330043388098,
+          "sharpe": 0.7540533806314524,
+          "total_return_pct": 192.1585407327916
+        },
+        "warnings": [
+          "22 buys were smaller than the rules asked for because cash ran short; buys from the same rule shared it equally"
+        ]
+      }
+    },
+    {
+      "claim": {
+        "benchmark": "SPY",
+        "claim": "Hold whichever of US or foreign stocks did better over 12 months, or bonds when stocks lag cash.",
+        "differences": [
+          "Decides on the first close of the month and trades the next morning, not on the last close of the month before."
+        ],
+        "id": "dual-momentum",
+        "name": "Dual momentum (GEM)",
+        "published": "2014",
+        "source": "Gary Antonacci, Dual Momentum Investing (2014).",
+        "start": "2017-02-01",
+        "strategy": {
+          "name": "Dual momentum (GEM)",
+          "rules": [
+            {
+              "then": {
+                "rebalance": {
+                  "by": {
+                    "return": {
+                      "period": 252
+                    }
+                  },
+                  "filter": {
+                    "not": {
+                      "all": [
+                        {
+                          "gte": [
+                            {
+                              "return": {
+                                "period": 252
+                              }
+                            },
+                            {
+                              "return": {
+                                "period": 252,
+                                "symbol": "AGG"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "lte": [
+                            {
+                              "return": {
+                                "period": 252
+                              }
+                            },
+                            {
+                              "return": {
+                                "period": 252,
+                                "symbol": "AGG"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  "top": 1
+                }
+              },
+              "when": {
+                "all": [
+                  {
+                    "schedule": "monthly"
+                  },
+                  {
+                    "gt": [
+                      {
+                        "return": {
+                          "period": 252,
+                          "symbol": "SPY"
+                        }
+                      },
+                      {
+                        "return": {
+                          "period": 252,
+                          "symbol": "BIL"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "then": {
+                "rebalance": {
+                  "by": {
+                    "return": {
+                      "period": 252
+                    }
+                  },
+                  "filter": {
+                    "all": [
+                      {
+                        "gte": [
+                          {
+                            "return": {
+                              "period": 252
+                            }
+                          },
+                          {
+                            "return": {
+                              "period": 252,
+                              "symbol": "AGG"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "lte": [
+                          {
+                            "return": {
+                              "period": 252
+                            }
+                          },
+                          {
+                            "return": {
+                              "period": 252,
+                              "symbol": "AGG"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "top": 1
+                }
+              },
+              "when": {
+                "all": [
+                  {
+                    "schedule": "monthly"
+                  },
+                  {
+                    "lte": [
+                      {
+                        "return": {
+                          "period": 252,
+                          "symbol": "SPY"
+                        }
+                      },
+                      {
+                        "return": {
+                          "period": 252,
+                          "symbol": "BIL"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "universe": {
+            "symbols": [
+              "SPY",
+              "ACWX",
+              "AGG"
+            ]
+          }
+        }
+      },
+      "result": {
+        "alpha_ci95": [
+          -7.726420099201281,
+          1.1620376767793306
+        ],
+        "alpha_pct": -3.2821912112109755,
+        "benchmark": {
+          "cagr_pct": 14.1980959031075,
+          "max_drawdown_pct": -33.79537523237989,
+          "sharpe": 0.6949125926427592,
+          "total_return_pct": 272.6492670718625
+        },
+        "beta": 0.8132156323528048,
+        "cash_pct": 0.040144520272989676,
+        "end": 1798588800,
+        "fills": 35,
+        "outcome": "fell_short",
+        "p_value": 0.9261201210376941,
+        "start": 1485907200,
+        "strategy": {
+          "cagr_pct": 8.197867482248267,
+          "max_drawdown_pct": -33.79537523237992,
+          "sharpe": 0.4123550167570477,
+          "total_return_pct": 118.2973887339005
+        },
+        "warnings": []
+      },
+      "rules": [
+        "Trades SPY, ACWX and AGG.",
+        "At the start of each month and SPY 252-day return % > BIL 252-day return %, hold the 1 symbol with the highest 252-day return % at equal weight, among those where not (252-day return % ≥ AGG 252-day return % and 252-day return % ≤ AGG 252-day return %).",
+        "At the start of each month and SPY 252-day return % ≤ BIL 252-day return %, hold the 1 symbol with the highest 252-day return % at equal weight, among those where 252-day return % ≥ AGG 252-day return % and 252-day return % ≤ AGG 252-day return %."
+      ],
+      "strategy_hash": "056dd899c29c3c7551e6838a6ee2c3894c8262f18c95f7ca76549fcdeaba05ed",
+      "survives_holm": false,
+      "without_costs": {
+        "alpha_ci95": [
+          -7.544706473416958,
+          1.3290950415138791
+        ],
+        "alpha_pct": -3.1078057159515393,
+        "benchmark": {
+          "cagr_pct": 14.1980959031075,
+          "max_drawdown_pct": -33.79537523237989,
+          "sharpe": 0.6949125926427592,
+          "total_return_pct": 272.6492670718625
+        },
+        "beta": 0.8134127857515903,
+        "cash_pct": 0.04014452027298274,
+        "end": 1798588800,
+        "fills": 35,
+        "outcome": "fell_short",
+        "p_value": 0.9151000869073067,
+        "start": 1485907200,
+        "strategy": {
+          "cagr_pct": 8.389133979472675,
+          "max_drawdown_pct": -33.7953752323799,
+          "sharpe": 0.422893000292871,
+          "total_return_pct": 122.15118822512991
+        },
+        "warnings": []
+      }
+    },
+    {
+      "claim": {
+        "benchmark": "SPY",
+        "claim": "The same idea with faster signals: the average of 1, 3 and 6-month returns picks US or foreign small stocks, or bonds.",
+        "differences": [
+          "Decides on the first close of the month and trades the next morning, not on the last close of the month before."
+        ],
+        "id": "accelerating-dual-momentum",
+        "name": "Accelerating dual momentum",
+        "published": "2018",
+        "source": "Engineered Portfolio (2018).",
+        "start": "2019-01-02",
+        "strategy": {
+          "name": "Accelerating dual momentum",
+          "rules": [
+            {
+              "then": {
+                "rebalance": {
+                  "by": {
+                    "add": [
+                      {
+                        "add": [
+                          {
+                            "return": {
+                              "period": 21
+                            }
+                          },
+                          {
+                            "return": {
+                              "period": 63
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "return": {
+                          "period": 126
+                        }
+                      }
+                    ]
+                  },
+                  "filter": {
+                    "any": [
+                      {
+                        "all": [
+                          {
+                            "gte": [
+                              {
+                                "return": {
+                                  "period": 252
+                                }
+                              },
+                              {
+                                "return": {
+                                  "period": 252,
+                                  "symbol": "SPY"
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "lte": [
+                              {
+                                "return": {
+                                  "period": 252
+                                }
+                              },
+                              {
+                                "return": {
+                                  "period": 252,
+                                  "symbol": "SPY"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "all": [
+                          {
+                            "gte": [
+                              {
+                                "return": {
+                                  "period": 252
+                                }
+                              },
+                              {
+                                "return": {
+                                  "period": 252,
+                                  "symbol": "SCZ"
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "lte": [
+                              {
+                                "return": {
+                                  "period": 252
+                                }
+                              },
+                              {
+                                "return": {
+                                  "period": 252,
+                                  "symbol": "SCZ"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "top": 1
+                }
+              },
+              "when": {
+                "all": [
+                  {
+                    "schedule": "monthly"
+                  },
+                  {
+                    "any": [
+                      {
+                        "gt": [
+                          {
+                            "add": [
+                              {
+                                "add": [
+                                  {
+                                    "return": {
+                                      "period": 21,
+                                      "symbol": "SPY"
+                                    }
+                                  },
+                                  {
+                                    "return": {
+                                      "period": 63,
+                                      "symbol": "SPY"
+                                    }
+                                  }
+                                ]
+                              },
+                              {
+                                "return": {
+                                  "period": 126,
+                                  "symbol": "SPY"
+                                }
+                              }
+                            ]
+                          },
+                          0.0
+                        ]
+                      },
+                      {
+                        "gt": [
+                          {
+                            "add": [
+                              {
+                                "add": [
+                                  {
+                                    "return": {
+                                      "period": 21,
+                                      "symbol": "SCZ"
+                                    }
+                                  },
+                                  {
+                                    "return": {
+                                      "period": 63,
+                                      "symbol": "SCZ"
+                                    }
+                                  }
+                                ]
+                              },
+                              {
+                                "return": {
+                                  "period": 126,
+                                  "symbol": "SCZ"
+                                }
+                              }
+                            ]
+                          },
+                          0.0
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "then": {
+                "rebalance": {
+                  "by": {
+                    "return": {
+                      "period": 21
+                    }
+                  },
+                  "filter": {
+                    "any": [
+                      {
+                        "all": [
+                          {
+                            "gte": [
+                              {
+                                "return": {
+                                  "period": 252
+                                }
+                              },
+                              {
+                                "return": {
+                                  "period": 252,
+                                  "symbol": "TLT"
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "lte": [
+                              {
+                                "return": {
+                                  "period": 252
+                                }
+                              },
+                              {
+                                "return": {
+                                  "period": 252,
+                                  "symbol": "TLT"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "all": [
+                          {
+                            "gte": [
+                              {
+                                "return": {
+                                  "period": 252
+                                }
+                              },
+                              {
+                                "return": {
+                                  "period": 252,
+                                  "symbol": "TIP"
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "lte": [
+                              {
+                                "return": {
+                                  "period": 252
+                                }
+                              },
+                              {
+                                "return": {
+                                  "period": 252,
+                                  "symbol": "TIP"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "top": 1
+                }
+              },
+              "when": {
+                "all": [
+                  {
+                    "schedule": "monthly"
+                  },
+                  {
+                    "not": {
+                      "any": [
+                        {
+                          "gt": [
+                            {
+                              "add": [
+                                {
+                                  "add": [
+                                    {
+                                      "return": {
+                                        "period": 21,
+                                        "symbol": "SPY"
+                                      }
+                                    },
+                                    {
+                                      "return": {
+                                        "period": 63,
+                                        "symbol": "SPY"
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "return": {
+                                    "period": 126,
+                                    "symbol": "SPY"
+                                  }
+                                }
+                              ]
+                            },
+                            0.0
+                          ]
+                        },
+                        {
+                          "gt": [
+                            {
+                              "add": [
+                                {
+                                  "add": [
+                                    {
+                                      "return": {
+                                        "period": 21,
+                                        "symbol": "SCZ"
+                                      }
+                                    },
+                                    {
+                                      "return": {
+                                        "period": 63,
+                                        "symbol": "SCZ"
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "return": {
+                                    "period": 126,
+                                    "symbol": "SCZ"
+                                  }
+                                }
+                              ]
+                            },
+                            0.0
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "universe": {
+            "symbols": [
+              "SPY",
+              "SCZ",
+              "TLT",
+              "TIP"
+            ]
+          }
+        }
+      },
+      "result": {
+        "alpha_ci95": [
+          -4.208073071105178,
+          12.991268984959595
+        ],
+        "alpha_pct": 4.391597956927209,
+        "benchmark": {
+          "cagr_pct": 16.017018972292195,
+          "max_drawdown_pct": -33.79537523237991,
+          "sharpe": 0.736537338485842,
+          "total_return_pct": 227.82620416966347
+        },
+        "beta": 0.37610015917624073,
+        "cash_pct": 0.0497760079641761,
+        "end": 1798588800,
+        "fills": 71,
+        "outcome": "cant_tell",
+        "p_value": 0.158438622954582,
+        "start": 1546387200,
+        "strategy": {
+          "cagr_pct": 11.802196403279531,
+          "max_drawdown_pct": -20.2262613905683,
+          "sharpe": 0.6332613342605429,
+          "total_return_pct": 143.89603212234263
+        },
+        "warnings": []
+      },
+      "rules": [
+        "Trades SPY, SCZ, TLT and TIP.",
+        "At the start of each month and (((SPY 21-day return % + SPY 63-day return %) + SPY 126-day return %) > 0 or ((SCZ 21-day return % + SCZ 63-day return %) + SCZ 126-day return %) > 0), hold the 1 symbol with the highest ((21-day return % + 63-day return %) + 126-day return %) at equal weight, among those where (252-day return % ≥ SPY 252-day return % and 252-day return % ≤ SPY 252-day return %) or (252-day return % ≥ SCZ 252-day return % and 252-day return % ≤ SCZ 252-day return %).",
+        "At the start of each month and not (((SPY 21-day return % + SPY 63-day return %) + SPY 126-day return %) > 0 or ((SCZ 21-day return % + SCZ 63-day return %) + SCZ 126-day return %) > 0), hold the 1 symbol with the highest 21-day return % at equal weight, among those where (252-day return % ≥ TLT 252-day return % and 252-day return % ≤ TLT 252-day return %) or (252-day return % ≥ TIP 252-day return % and 252-day return % ≤ TIP 252-day return %)."
+      ],
+      "strategy_hash": "6e40d51af460fad4d2fa845f41f8f992ad7ae628bdcbf8e7b40b7347413ee692",
+      "survives_holm": false,
+      "without_costs": {
+        "alpha_ci95": [
+          -3.7716914878390932,
+          13.444159526531486
+        ],
+        "alpha_pct": 4.836234019346196,
+        "benchmark": {
+          "cagr_pct": 16.017018972292195,
+          "max_drawdown_pct": -33.79537523237991,
+          "sharpe": 0.736537338485842,
+          "total_return_pct": 227.82620416966347
+        },
+        "beta": 0.3761301407320535,
+        "cash_pct": 0.049776007964161276,
+        "end": 1798588800,
+        "fills": 71,
+        "outcome": "cant_tell",
+        "p_value": 0.1354099521628781,
+        "start": 1546387200,
+        "strategy": {
+          "cagr_pct": 12.299928670434323,
+          "max_drawdown_pct": -19.746180115322375,
+          "sharpe": 0.6622389849729036,
+          "total_return_pct": 152.70977948632827
+        },
+        "warnings": []
+      }
+    },
+    {
+      "claim": {
+        "benchmark": "SPY",
+        "claim": "Hold the strongest of four markets, and move everything to safety as soon as any one of them turns down.",
+        "differences": [
+          "Decides on the first close of the month and trades the next morning, not on the last close of the month before."
+        ],
+        "id": "vigilant-asset-allocation",
+        "name": "Vigilant asset allocation",
+        "published": "July 2017",
+        "source": "Wouter Keller and Jan Willem Keuning, Breadth Momentum and Vigilant Asset Allocation (July 2017), the aggressive four-asset version.",
+        "start": "2017-08-01",
+        "strategy": {
+          "name": "Vigilant asset allocation",
+          "rules": [
+            {
+              "then": {
+                "rebalance": {
+                  "by": {
+                    "add": [
+                      {
+                        "add": [
+                          {
+                            "add": [
+                              {
+                                "mul": [
+                                  12.0,
+                                  {
+                                    "return": {
+                                      "period": 21
+                                    }
+                                  }
+                                ]
+                              },
+                              {
+                                "mul": [
+                                  4.0,
+                                  {
+                                    "return": {
+                                      "period": 63
+                                    }
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "mul": [
+                              2.0,
+                              {
+                                "return": {
+                                  "period": 126
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "return": {
+                          "period": 252
+                        }
+                      }
+                    ]
+                  },
+                  "filter": {
+                    "any": [
+                      {
+                        "all": [
+                          {
+                            "gte": [
+                              {
+                                "return": {
+                                  "period": 252
+                                }
+                              },
+                              {
+                                "return": {
+                                  "period": 252,
+                                  "symbol": "SPY"
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "lte": [
+                              {
+                                "return": {
+                                  "period": 252
+                                }
+                              },
+                              {
+                                "return": {
+                                  "period": 252,
+                                  "symbol": "SPY"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "all": [
+                          {
+                            "gte": [
+                              {
+                                "return": {
+                                  "period": 252
+                                }
+                              },
+                              {
+                                "return": {
+                                  "period": 252,
+                                  "symbol": "EFA"
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "lte": [
+                              {
+                                "return": {
+                                  "period": 252
+                                }
+                              },
+                              {
+                                "return": {
+                                  "period": 252,
+                                  "symbol": "EFA"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "all": [
+                          {
+                            "gte": [
+                              {
+                                "return": {
+                                  "period": 252
+                                }
+                              },
+                              {
+                                "return": {
+                                  "period": 252,
+                                  "symbol": "EEM"
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "lte": [
+                              {
+                                "return": {
+                                  "period": 252
+                                }
+                              },
+                              {
+                                "return": {
+                                  "period": 252,
+                                  "symbol": "EEM"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "all": [
+                          {
+                            "gte": [
+                              {
+                                "return": {
+                                  "period": 252
+                                }
+                              },
+                              {
+                                "return": {
+                                  "period": 252,
+                                  "symbol": "AGG"
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "lte": [
+                              {
+                                "return": {
+                                  "period": 252
+                                }
+                              },
+                              {
+                                "return": {
+                                  "period": 252,
+                                  "symbol": "AGG"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "top": 1
+                }
+              },
+              "when": {
+                "all": [
+                  {
+                    "schedule": "monthly"
+                  },
+                  {
+                    "all": [
+                      {
+                        "gt": [
+                          {
+                            "add": [
+                              {
+                                "add": [
+                                  {
+                                    "add": [
+                                      {
+                                        "mul": [
+                                          12.0,
+                                          {
+                                            "return": {
+                                              "period": 21,
+                                              "symbol": "SPY"
+                                            }
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "mul": [
+                                          4.0,
+                                          {
+                                            "return": {
+                                              "period": 63,
+                                              "symbol": "SPY"
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "mul": [
+                                      2.0,
+                                      {
+                                        "return": {
+                                          "period": 126,
+                                          "symbol": "SPY"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "return": {
+                                  "period": 252,
+                                  "symbol": "SPY"
+                                }
+                              }
+                            ]
+                          },
+                          0.0
+                        ]
+                      },
+                      {
+                        "gt": [
+                          {
+                            "add": [
+                              {
+                                "add": [
+                                  {
+                                    "add": [
+                                      {
+                                        "mul": [
+                                          12.0,
+                                          {
+                                            "return": {
+                                              "period": 21,
+                                              "symbol": "EFA"
+                                            }
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "mul": [
+                                          4.0,
+                                          {
+                                            "return": {
+                                              "period": 63,
+                                              "symbol": "EFA"
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "mul": [
+                                      2.0,
+                                      {
+                                        "return": {
+                                          "period": 126,
+                                          "symbol": "EFA"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "return": {
+                                  "period": 252,
+                                  "symbol": "EFA"
+                                }
+                              }
+                            ]
+                          },
+                          0.0
+                        ]
+                      },
+                      {
+                        "gt": [
+                          {
+                            "add": [
+                              {
+                                "add": [
+                                  {
+                                    "add": [
+                                      {
+                                        "mul": [
+                                          12.0,
+                                          {
+                                            "return": {
+                                              "period": 21,
+                                              "symbol": "EEM"
+                                            }
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "mul": [
+                                          4.0,
+                                          {
+                                            "return": {
+                                              "period": 63,
+                                              "symbol": "EEM"
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "mul": [
+                                      2.0,
+                                      {
+                                        "return": {
+                                          "period": 126,
+                                          "symbol": "EEM"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "return": {
+                                  "period": 252,
+                                  "symbol": "EEM"
+                                }
+                              }
+                            ]
+                          },
+                          0.0
+                        ]
+                      },
+                      {
+                        "gt": [
+                          {
+                            "add": [
+                              {
+                                "add": [
+                                  {
+                                    "add": [
+                                      {
+                                        "mul": [
+                                          12.0,
+                                          {
+                                            "return": {
+                                              "period": 21,
+                                              "symbol": "AGG"
+                                            }
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "mul": [
+                                          4.0,
+                                          {
+                                            "return": {
+                                              "period": 63,
+                                              "symbol": "AGG"
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "mul": [
+                                      2.0,
+                                      {
+                                        "return": {
+                                          "period": 126,
+                                          "symbol": "AGG"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "return": {
+                                  "period": 252,
+                                  "symbol": "AGG"
+                                }
+                              }
+                            ]
+                          },
+                          0.0
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "then": {
+                "rebalance": {
+                  "by": {
+                    "add": [
+                      {
+                        "add": [
+                          {
+                            "add": [
+                              {
+                                "mul": [
+                                  12.0,
+                                  {
+                                    "return": {
+                                      "period": 21
+                                    }
+                                  }
+                                ]
+                              },
+                              {
+                                "mul": [
+                                  4.0,
+                                  {
+                                    "return": {
+                                      "period": 63
+                                    }
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "mul": [
+                              2.0,
+                              {
+                                "return": {
+                                  "period": 126
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "return": {
+                          "period": 252
+                        }
+                      }
+                    ]
+                  },
+                  "filter": {
+                    "any": [
+                      {
+                        "all": [
+                          {
+                            "gte": [
+                              {
+                                "return": {
+                                  "period": 252
+                                }
+                              },
+                              {
+                                "return": {
+                                  "period": 252,
+                                  "symbol": "LQD"
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "lte": [
+                              {
+                                "return": {
+                                  "period": 252
+                                }
+                              },
+                              {
+                                "return": {
+                                  "period": 252,
+                                  "symbol": "LQD"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "all": [
+                          {
+                            "gte": [
+                              {
+                                "return": {
+                                  "period": 252
+                                }
+                              },
+                              {
+                                "return": {
+                                  "period": 252,
+                                  "symbol": "IEF"
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "lte": [
+                              {
+                                "return": {
+                                  "period": 252
+                                }
+                              },
+                              {
+                                "return": {
+                                  "period": 252,
+                                  "symbol": "IEF"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "all": [
+                          {
+                            "gte": [
+                              {
+                                "return": {
+                                  "period": 252
+                                }
+                              },
+                              {
+                                "return": {
+                                  "period": 252,
+                                  "symbol": "SHY"
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "lte": [
+                              {
+                                "return": {
+                                  "period": 252
+                                }
+                              },
+                              {
+                                "return": {
+                                  "period": 252,
+                                  "symbol": "SHY"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "top": 1
+                }
+              },
+              "when": {
+                "all": [
+                  {
+                    "schedule": "monthly"
+                  },
+                  {
+                    "not": {
+                      "all": [
+                        {
+                          "gt": [
+                            {
+                              "add": [
+                                {
+                                  "add": [
+                                    {
+                                      "add": [
+                                        {
+                                          "mul": [
+                                            12.0,
+                                            {
+                                              "return": {
+                                                "period": 21,
+                                                "symbol": "SPY"
+                                              }
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "mul": [
+                                            4.0,
+                                            {
+                                              "return": {
+                                                "period": 63,
+                                                "symbol": "SPY"
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "mul": [
+                                        2.0,
+                                        {
+                                          "return": {
+                                            "period": 126,
+                                            "symbol": "SPY"
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "return": {
+                                    "period": 252,
+                                    "symbol": "SPY"
+                                  }
+                                }
+                              ]
+                            },
+                            0.0
+                          ]
+                        },
+                        {
+                          "gt": [
+                            {
+                              "add": [
+                                {
+                                  "add": [
+                                    {
+                                      "add": [
+                                        {
+                                          "mul": [
+                                            12.0,
+                                            {
+                                              "return": {
+                                                "period": 21,
+                                                "symbol": "EFA"
+                                              }
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "mul": [
+                                            4.0,
+                                            {
+                                              "return": {
+                                                "period": 63,
+                                                "symbol": "EFA"
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "mul": [
+                                        2.0,
+                                        {
+                                          "return": {
+                                            "period": 126,
+                                            "symbol": "EFA"
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "return": {
+                                    "period": 252,
+                                    "symbol": "EFA"
+                                  }
+                                }
+                              ]
+                            },
+                            0.0
+                          ]
+                        },
+                        {
+                          "gt": [
+                            {
+                              "add": [
+                                {
+                                  "add": [
+                                    {
+                                      "add": [
+                                        {
+                                          "mul": [
+                                            12.0,
+                                            {
+                                              "return": {
+                                                "period": 21,
+                                                "symbol": "EEM"
+                                              }
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "mul": [
+                                            4.0,
+                                            {
+                                              "return": {
+                                                "period": 63,
+                                                "symbol": "EEM"
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "mul": [
+                                        2.0,
+                                        {
+                                          "return": {
+                                            "period": 126,
+                                            "symbol": "EEM"
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "return": {
+                                    "period": 252,
+                                    "symbol": "EEM"
+                                  }
+                                }
+                              ]
+                            },
+                            0.0
+                          ]
+                        },
+                        {
+                          "gt": [
+                            {
+                              "add": [
+                                {
+                                  "add": [
+                                    {
+                                      "add": [
+                                        {
+                                          "mul": [
+                                            12.0,
+                                            {
+                                              "return": {
+                                                "period": 21,
+                                                "symbol": "AGG"
+                                              }
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "mul": [
+                                            4.0,
+                                            {
+                                              "return": {
+                                                "period": 63,
+                                                "symbol": "AGG"
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "mul": [
+                                        2.0,
+                                        {
+                                          "return": {
+                                            "period": 126,
+                                            "symbol": "AGG"
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "return": {
+                                    "period": 252,
+                                    "symbol": "AGG"
+                                  }
+                                }
+                              ]
+                            },
+                            0.0
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "universe": {
+            "symbols": [
+              "SPY",
+              "EFA",
+              "EEM",
+              "AGG",
+              "LQD",
+              "IEF",
+              "SHY"
+            ]
+          }
+        }
+      },
+      "result": {
+        "alpha_ci95": [
+          -5.839921929652853,
+          6.610367110168419
+        ],
+        "alpha_pct": 0.38522259025778266,
+        "benchmark": {
+          "cagr_pct": 13.880978994569059,
+          "max_drawdown_pct": -33.795375232379854,
+          "sharpe": 0.6634303152947214,
+          "total_return_pct": 239.90682506405622
+        },
+        "beta": 0.19521150468999787,
+        "cash_pct": 0.04226542688081682,
+        "end": 1798588800,
+        "fills": 141,
+        "outcome": "cant_tell",
+        "p_value": 0.4517322679480287,
+        "start": 1501545600,
+        "strategy": {
+          "cagr_pct": 4.644870423426051,
+          "max_drawdown_pct": -21.12225646510828,
+          "sharpe": 0.2328953020429129,
+          "total_return_pct": 53.320316860153504
+        },
+        "warnings": []
+      },
+      "rules": [
+        "Trades SPY, EFA, EEM, AGG, LQD, IEF and SHY.",
+        "At the start of each month and ((((12 × SPY 21-day return % + 4 × SPY 63-day return %) + 2 × SPY 126-day return %) + SPY 252-day return %) > 0 and (((12 × EFA 21-day return % + 4 × EFA 63-day return %) + 2 × EFA 126-day return %) + EFA 252-day return %) > 0 and (((12 × EEM 21-day return % + 4 × EEM 63-day return %) + 2 × EEM 126-day return %) + EEM 252-day return %) > 0 and (((12 × AGG 21-day return % + 4 × AGG 63-day return %) + 2 × AGG 126-day return %) + AGG 252-day return %) > 0), hold the 1 symbol with the highest (((12 × 21-day return % + 4 × 63-day return %) + 2 × 126-day return %) + 252-day return %) at equal weight, among those where (252-day return % ≥ SPY 252-day return % and 252-day return % ≤ SPY 252-day return %) or (252-day return % ≥ EFA 252-day return % and 252-day return % ≤ EFA 252-day return %) or (252-day return % ≥ EEM 252-day return % and 252-day return % ≤ EEM 252-day return %) or (252-day return % ≥ AGG 252-day return % and 252-day return % ≤ AGG 252-day return %).",
+        "At the start of each month and not ((((12 × SPY 21-day return % + 4 × SPY 63-day return %) + 2 × SPY 126-day return %) + SPY 252-day return %) > 0 and (((12 × EFA 21-day return % + 4 × EFA 63-day return %) + 2 × EFA 126-day return %) + EFA 252-day return %) > 0 and (((12 × EEM 21-day return % + 4 × EEM 63-day return %) + 2 × EEM 126-day return %) + EEM 252-day return %) > 0 and (((12 × AGG 21-day return % + 4 × AGG 63-day return %) + 2 × AGG 126-day return %) + AGG 252-day return %) > 0), hold the 1 symbol with the highest (((12 × 21-day return % + 4 × 63-day return %) + 2 × 126-day return %) + 252-day return %) at equal weight, among those where (252-day return % ≥ LQD 252-day return % and 252-day return % ≤ LQD 252-day return %) or (252-day return % ≥ IEF 252-day return % and 252-day return % ≤ IEF 252-day return %) or (252-day return % ≥ SHY 252-day return % and 252-day return % ≤ SHY 252-day return %)."
+      ],
+      "strategy_hash": "06975575c309ee55c8b689fb214688ed5466ccf484dab313917eb90ee03db073",
+      "survives_holm": false,
+      "without_costs": {
+        "alpha_ci95": [
+          -5.08827045444844,
+          7.352071979949313
+        ],
+        "alpha_pct": 1.1319007627504365,
+        "benchmark": {
+          "cagr_pct": 13.880978994569059,
+          "max_drawdown_pct": -33.795375232379854,
+          "sharpe": 0.6634303152947214,
+          "total_return_pct": 239.90682506405622
+        },
+        "beta": 0.19543887464584137,
+        "cash_pct": 0.042265426880811495,
+        "end": 1798588800,
+        "fills": 141,
+        "outcome": "cant_tell",
+        "p_value": 0.360673270580502,
+        "start": 1501545600,
+        "strategy": {
+          "cagr_pct": 5.431585850052345,
+          "max_drawdown_pct": -20.070215506469534,
+          "sharpe": 0.2958031912277561,
+          "total_return_pct": 64.5195024140319
+        },
+        "warnings": []
+      }
+    },
+    {
+      "claim": {
+        "benchmark": "SPY",
+        "claim": "Each month, hold the three stock sectors that did best over the past year.",
+        "differences": [
+          "Uses the nine original sector funds, and the 12-month version. The paper tests several lengths.",
+          "Decides on the first close of the month and trades the next morning, not on the last close of the month before."
+        ],
+        "id": "sector-momentum",
+        "name": "Sector momentum",
+        "published": "2010",
+        "source": "Meb Faber, Relative Strength Strategies for Investing (2010).",
+        "start": "2017-02-01",
+        "strategy": {
+          "name": "Sector momentum",
+          "rules": [
+            {
+              "then": {
+                "rebalance": {
+                  "by": {
+                    "return": {
+                      "period": 252
+                    }
+                  },
+                  "top": 3
+                }
+              },
+              "when": {
+                "schedule": "monthly"
+              }
+            }
+          ],
+          "universe": {
+            "symbols": [
+              "XLB",
+              "XLE",
+              "XLF",
+              "XLI",
+              "XLK",
+              "XLP",
+              "XLU",
+              "XLV",
+              "XLY"
+            ]
+          }
+        }
+      },
+      "result": {
+        "alpha_ci95": [
+          -2.9448473267424995,
+          7.591120159439551
+        ],
+        "alpha_pct": 2.3231364163485257,
+        "benchmark": {
+          "cagr_pct": 14.1980959031075,
+          "max_drawdown_pct": -33.79537523237989,
+          "sharpe": 0.6949125926427592,
+          "total_return_pct": 272.6492670718625
+        },
+        "beta": 0.867087808162854,
+        "cash_pct": 0.11979161069061105,
+        "end": 1798588800,
+        "fills": 310,
+        "outcome": "cant_tell",
+        "p_value": 0.19370397812649398,
+        "start": 1485907200,
+        "strategy": {
+          "cagr_pct": 14.938941378725046,
+          "max_drawdown_pct": -30.222563602221374,
+          "sharpe": 0.7288566511194482,
+          "total_return_pct": 297.3068001110628
+        },
+        "warnings": [
+          "14 buys were smaller than the rules asked for because cash ran short; buys from the same rule shared it equally",
+          "2 buys were skipped for lack of cash"
+        ]
+      },
+      "rules": [
+        "Trades XLB, XLE, XLF, XLI, XLK, XLP and 3 others.",
+        "At the start of each month, hold the 3 symbols with the highest 252-day return % at equal weight."
+      ],
+      "strategy_hash": "1ec09541b86b43e3e8c9b5e5b0535b9627e2ab47aa9bf15a9810e2519c7f15d3",
+      "survives_holm": false,
+      "without_costs": {
+        "alpha_ci95": [
+          -2.693382820490103,
+          7.840764825393942
+        ],
+        "alpha_pct": 2.573691002451919,
+        "benchmark": {
+          "cagr_pct": 14.1980959031075,
+          "max_drawdown_pct": -33.79537523237989,
+          "sharpe": 0.6949125926427592,
+          "total_return_pct": 272.6492670718625
+        },
+        "beta": 0.8672417907588842,
+        "cash_pct": 0.12317694593985974,
+        "end": 1798588800,
+        "fills": 312,
+        "outcome": "cant_tell",
+        "p_value": 0.16910391829646998,
+        "start": 1485907200,
+        "strategy": {
+          "cagr_pct": 15.229532500215836,
+          "max_drawdown_pct": -30.22226162497965,
+          "sharpe": 0.7428494772620942,
+          "total_return_pct": 307.37229560531114
+        },
+        "warnings": [
+          "16 buys were smaller than the rules asked for because cash ran short; buys from the same rule shared it equally",
+          "1 buy was skipped for lack of cash"
+        ]
+      }
+    },
+    {
+      "claim": {
+        "benchmark": "SPY",
+        "claim": "Own stocks from November to April and sit out the summer.",
+        "differences": [
+          "Moves on the second trading day of November and May."
+        ],
+        "id": "sell-in-may",
+        "name": "Sell in May",
+        "published": "2002",
+        "source": "Old saying, tested by Bouman and Jacobsen, The Halloween Indicator (2002).",
+        "start": "2017-02-01",
+        "strategy": {
+          "name": "Sell in May",
+          "rules": [
+            {
+              "then": {
+                "buy": {
+                  "percent_of_portfolio": 100.0
+                }
+              },
+              "when": {
+                "any": [
+                  {
+                    "gte": [
+                      {
+                        "month": {}
+                      },
+                      11.0
+                    ]
+                  },
+                  {
+                    "lte": [
+                      {
+                        "month": {}
+                      },
+                      4.0
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "then": {
+                "sell": {}
+              },
+              "when": {
+                "all": [
+                  {
+                    "gte": [
+                      {
+                        "month": {}
+                      },
+                      5.0
+                    ]
+                  },
+                  {
+                    "lte": [
+                      {
+                        "month": {}
+                      },
+                      10.0
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "universe": {
+            "symbols": [
+              "SPY"
+            ]
+          }
+        }
+      },
+      "result": {
+        "alpha_ci95": [
+          -8.662301918404424,
+          1.979618504380862
+        ],
+        "alpha_pct": -3.341341707011781,
+        "benchmark": {
+          "cagr_pct": 14.1980959031075,
+          "max_drawdown_pct": -33.79537523237989,
+          "sharpe": 0.6949125926427592,
+          "total_return_pct": 272.6492670718625
+        },
+        "beta": 0.6604166742087636,
+        "cash_pct": 51.425130469690885,
+        "end": 1798588800,
+        "fills": 21,
+        "outcome": "fell_short",
+        "p_value": 0.890796640625204,
+        "start": 1485907200,
+        "strategy": {
+          "cagr_pct": 6.437053385848257,
+          "max_drawdown_pct": -33.795375232379875,
+          "sharpe": 0.33657747112513936,
+          "total_return_pct": 85.5425532059493
+        },
+        "warnings": [
+          "1 buy was smaller than the rules asked for because cash ran short; buys from the same rule shared it equally"
+        ]
+      },
+      "rules": [
+        "Trades SPY.",
+        "Buy 100% of the portfolio when the month ≥ 11 or the month ≤ 4.",
+        "Sell the position when the month ≥ 5 and the month ≤ 10."
+      ],
+      "strategy_hash": "7a1f25f5cea6a85359903ddb82d48e393959a4db194ba308bbdd83801ad41e31",
+      "survives_holm": false,
+      "without_costs": {
+        "alpha_ci95": [
+          -8.557398145551335,
+          2.0867140952549086
+        ],
+        "alpha_pct": -3.2353420251482135,
+        "benchmark": {
+          "cagr_pct": 14.1980959031075,
+          "max_drawdown_pct": -33.79537523237989,
+          "sharpe": 0.6949125926427592,
+          "total_return_pct": 272.6492670718625
+        },
+        "beta": 0.6604085474345849,
+        "cash_pct": 51.425130469690885,
+        "end": 1798588800,
+        "fills": 21,
+        "outcome": "fell_short",
+        "p_value": 0.8832685117718841,
+        "start": 1485907200,
+        "strategy": {
+          "cagr_pct": 6.549900725278257,
+          "max_drawdown_pct": -33.79537523237987,
+          "sharpe": 0.3438229994214274,
+          "total_return_pct": 87.5009115696336
+        },
+        "warnings": []
+      }
+    },
+    {
+      "claim": {
+        "benchmark": "SPY",
+        "claim": "A quarter each in stocks, long bonds, gold and cash does well in any economy, with little risk.",
+        "differences": [
+          "Rebalances every quarter, not when a holding drifts too far."
+        ],
+        "id": "permanent-portfolio",
+        "name": "Permanent portfolio",
+        "published": "1999",
+        "source": "Harry Browne, 1980s; Fail-Safe Investing (1999).",
+        "start": "2017-02-01",
+        "strategy": {
+          "name": "Permanent portfolio",
+          "rules": [
+            {
+              "then": {
+                "rebalance": {
+                  "by": {
+                    "return": {
+                      "period": 1
+                    }
+                  },
+                  "top": 4
+                }
+              },
+              "when": {
+                "schedule": "quarterly"
+              }
+            }
+          ],
+          "universe": {
+            "symbols": [
+              "SPY",
+              "TLT",
+              "GLD",
+              "BIL"
+            ]
+          }
+        }
+      },
+      "result": {
+        "alpha_ci95": [
+          -1.9905051495851553,
+          5.438802875784021
+        ],
+        "alpha_pct": 1.7241488630994328,
+        "benchmark": {
+          "cagr_pct": 14.1980959031075,
+          "max_drawdown_pct": -33.79537523237989,
+          "sharpe": 0.6949125926427592,
+          "total_return_pct": 272.6492670718625
+        },
+        "beta": 0.24544321527492136,
+        "cash_pct": 0.07916722522192689,
+        "end": 1798588800,
+        "fills": 115,
+        "outcome": "cant_tell",
+        "p_value": 0.18148690161600212,
+        "start": 1485907200,
+        "strategy": {
+          "cagr_pct": 7.127146923221228,
+          "max_drawdown_pct": -17.530421239758887,
+          "sharpe": 0.6234324625130452,
+          "total_return_pct": 97.81219438785334
+        },
+        "warnings": [
+          "29 buys were smaller than the rules asked for because cash ran short; buys from the same rule shared it equally"
+        ]
+      },
+      "rules": [
+        "Trades SPY, TLT, GLD and BIL.",
+        "At the start of each quarter, hold the 4 symbols with the highest 1-day return % at equal weight."
+      ],
+      "strategy_hash": "afccf880e85cf06da9fd3e0e00f4424ddaa52201d3355682c845bca7e505d70e",
+      "survives_holm": false,
+      "without_costs": {
+        "alpha_ci95": [
+          -1.9778034861407514,
+          5.451946347766444
+        ],
+        "alpha_pct": 1.7370714308128459,
+        "benchmark": {
+          "cagr_pct": 14.1980959031075,
+          "max_drawdown_pct": -33.79537523237989,
+          "sharpe": 0.6949125926427592,
+          "total_return_pct": 272.6492670718625
+        },
+        "beta": 0.24544560192751436,
+        "cash_pct": 0.07945576156234833,
+        "end": 1798588800,
+        "fills": 115,
+        "outcome": "cant_tell",
+        "p_value": 0.17970838455959104,
+        "start": 1485907200,
+        "strategy": {
+          "cagr_pct": 7.141020172778112,
+          "max_drawdown_pct": -17.523507538757098,
+          "sharpe": 0.6251155171387426,
+          "total_return_pct": 98.06616332619132
+        },
+        "warnings": [
+          "29 buys were smaller than the rules asked for because cash ran short; buys from the same rule shared it equally"
+        ]
+      }
+    }
+  ]
+}

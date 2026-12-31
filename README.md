@@ -23,6 +23,12 @@ A chart would have shown a strategy that lost 4% while Bitcoin lost 23%, and cal
 [**See it working**](https://kestrel.victorarowo.com). The live site is a read-only demo with recorded
 research sessions.
 
+## Do famous strategies still work?
+
+Kestrel tested [fifteen of them](https://kestrel.victorarowo.com/claims), from the golden cross to sell in
+May, on the years after they were published. None held up. The rules and pass marks were
+[committed](claims/README.md) before the tests were run.
+
 ## Why you can believe the verdict
 
 - **The final test is locked.** The server reserves the last fifth of the history before the first

@@ -3,6 +3,7 @@ import { desc, eq } from "drizzle-orm";
 import { conversations, db, strategies, strategyResearch } from "@/db";
 import { NewStrategy } from "@/components/new-strategy";
 import { StrategyTable } from "@/components/strategy-table";
+import { tally } from "@/lib/claims";
 import { ago } from "@/lib/format";
 import { isOwner } from "@/lib/owner";
 
@@ -37,6 +38,15 @@ export default async function Home() {
           recent stretch stays locked. Each idea gets one look at it, and fixed rules turn the result into a verdict: worth pursuing,
           not proven or not worth pursuing. Most ideas aren&apos;t proven.
         </p>
+        <Link href="/claims" className="panel block p-4 mb-4 hover:border-line-strong group">
+          <p className="font-sans text-lg text-ink" style={{ fontStretch: "100%" }}>
+            {tally.total} famous trading strategies. {tally.heldUp === 0 ? "None" : tally.heldUp} held up.
+          </p>
+          <p className="text-xs text-dim mt-1">
+            The golden cross, RSI, sell in May and others, tested on the years after they were published.{" "}
+            <span className="text-amber group-hover:underline">See the results</span>
+          </p>
+        </Link>
         {owner ? (
           <NewStrategy />
         ) : (

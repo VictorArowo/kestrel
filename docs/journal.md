@@ -469,3 +469,21 @@ entries above are the answer to that, and they gave the project a purpose it can
   the live strategy and every saved one.
 - **Next:** run Kestrel's backtests through tape's engine as a second opinion, and compare fill by
   fill. Tape can now do rotations; it still needs fees per instrument and orders sized at the open.
+
+## 2026-12-31 · Making it useful: do famous strategies still work?
+
+Honest verdicts didn't make Kestrel useful. Visitors could only watch old recordings, and the usual
+answer, "not proven", led nowhere. The question people do have is "I saw this strategy online, does it
+work?" For that, history hands you a perfect holdout: everything since it was published.
+
+Fifteen well-known strategies, with rules and pass marks committed (`99ac949`) before the run.
+**None held up.** Thirteen earned less than holding, fourteen earned less for their risk. Nine did fall
+less at worst. The surprise was the golden cross, which is sold as missing crashes: its worst fall was the
+same 34% as holding.
+
+- **Paying interest on idle cash mattered.** Without it, strategies that wait in cash look worse than they
+  were, and bills paid 2.4% a year over the test.
+- **A result this lopsided looked like a bug,** so nine were rebuilt in Python from scratch. All matched.
+- **New in the rules:** `month`, for calendar strategies.
+- **Next, if people care about the page:** let visitors submit a claim, with a spending cap.
+

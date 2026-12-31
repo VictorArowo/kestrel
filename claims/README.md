@@ -6,6 +6,9 @@ couldn't have fitted it to these days, and the whole period is a fair test. No p
 **This page, the rules in [claims.json](claims.json) and the pass marks were committed before any
 result of this test was seen.** The git history shows it.
 
+The results came later. They're [on the site](https://kestrel.victorarowo.com/claims), and in
+[web/src/data/claims.json](../web/src/data/claims.json).
+
 ## The test
 
 - **Rules** are the published ones. Where Kestrel can't match them exactly, `differences` says how.
@@ -57,9 +60,23 @@ These can't be expressed exactly in Kestrel's rules, and an approximation wouldn
 - **Stock-picking factors** such as value, or momentum across hundreds of stocks: need every stock that
   existed at the time, including the ones since delisted.
 
+## Results, added after the run
+
+**None of the fifteen held up.** Six fell short and nine can't be told apart from luck. None comes near
+passing Holm's correction, and trading for free changes no verdict.
+
+- Thirteen earned less than holding. Sector momentum earned slightly more, and Leverage for the Long Run
+  matched it.
+- Fourteen had a lower Sharpe ratio than holding.
+- Nine had a worst fall at least ten points smaller. That's what most of these really sell. The golden
+  cross, dual momentum and sell in May didn't deliver even that: each fell 34%, the same as holding.
+
+Nine of the fifteen were also rebuilt in a separate Python script that shares no code with Kestrel.
+Return, Sharpe ratio, worst fall, alpha and beta matched to every digit shown.
+
 ## Run it
 
 ```sh
 cargo run --release -p kestrel-server -- claims --check   # validate the rules and data, no results
-cargo run --release -p kestrel-server -- claims --json claims/results.json
+cargo run --release -p kestrel-server -- claims --json web/src/data/claims.json
 ```

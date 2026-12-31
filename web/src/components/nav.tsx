@@ -6,9 +6,10 @@ import { useEffect } from "react";
 
 const ITEMS = [
   { key: "1", href: "/", label: "home", match: (p: string) => p === "/" },
-  { key: "2", href: "/strategies", label: "strategies", match: (p: string) => p.startsWith("/strategies") },
-  { key: "3", href: "/portfolios", label: "portfolios", match: (p: string) => p.startsWith("/portfolios") },
-  { key: "4", href: "/chats", label: "chats", match: (p: string) => p.startsWith("/chat") },
+  { key: "2", href: "/claims", label: "claims", match: (p: string) => p.startsWith("/claims") },
+  { key: "3", href: "/strategies", label: "strategies", match: (p: string) => p.startsWith("/strategies") },
+  { key: "4", href: "/portfolios", label: "portfolios", match: (p: string) => p.startsWith("/portfolios") },
+  { key: "5", href: "/chats", label: "chats", match: (p: string) => p.startsWith("/chat") },
 ];
 
 /** The function-key strip. Number keys jump between sections when you're not typing. */
