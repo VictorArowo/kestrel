@@ -1,5 +1,5 @@
 # Every push to main: test, build both images, push them to GitHub's container registry, and
-# roll the server at DEPLOY_HOST onto them.
+# roll the server at DEPLOY_HOST onto them. Pull requests only run the tests.
 name: Deploy
 
 on:
@@ -9,15 +9,17 @@ on:
     paths-ignore:
       - "docs/**"
       - "**/*.md"
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
-  packages: write
 
+# Deploys queue behind each other. Pull requests get their own group, or a pending one would push a
+# waiting deploy out of the queue.
 concurrency:
-  group: deploy
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'pull_request' && format('test-{0}', github.ref) || 'deploy' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
@@ -31,12 +33,16 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: web/package-lock.json
-      - run: npm ci && npm run typecheck && npm run lint
+      - run: npm ci && npm run typecheck && npm run lint && npm test
         working-directory: web
 
   build:
     needs: test
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     strategy:
       matrix:
         image: [engine, web]
@@ -61,7 +67,11 @@ jobs:
 
   deploy:
     needs: build
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
     steps:
       - uses: actions/checkout@v4
       - name: Set up SSH
@@ -80,7 +90,10 @@ jobs:
           ssh deploy@${{ secrets.DEPLOY_HOST }} '
             set -e
             cd /opt/kestrel
+            docker compose config --quiet
             docker compose pull --quiet
+            # The new web container migrates the database as it starts.
+            sh backup.sh predeploy
             docker compose up -d --remove-orphans
             docker image prune -f >/dev/null
             docker logout ghcr.io >/dev/null
