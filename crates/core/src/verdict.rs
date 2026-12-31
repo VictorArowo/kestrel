@@ -89,8 +89,8 @@ pub fn judge(
         });
     };
 
-    let mut trailed_final = false;
-    let mut trailed_research = false;
+    // Which benchmarks it trailed in the final test, by position.
+    let mut trailed = Vec::new();
     let benchmarks = |r: &BacktestResult| -> Vec<Benchmark> {
         r.benchmark
             .iter()
@@ -99,14 +99,11 @@ pub fn judge(
             .collect()
     };
     for (i, b) in benchmarks(final_test).iter().enumerate() {
-        let own = i > 0 || final_test.benchmark.is_none();
-        let name = if own {
-            "its own symbols held equally".to_string()
-        } else {
-            format!("{} in the final test", b.symbol)
-        };
-        let (beat, trailed) = compare(final_test, b);
-        trailed_final |= trailed;
+        let own = b.symbol == crate::backtest::EQUAL_WEIGHT;
+        let (beat, behind) = compare(final_test, b);
+        if behind {
+            trailed.push(i);
+        }
         check(
             if own {
                 "beats_equal_weight"
@@ -116,7 +113,7 @@ pub fn judge(
             if own {
                 "Beats its own symbols held equally in the final test".into()
             } else {
-                format!("Beats {name}")
+                format!("Beats {} in the final test", b.symbol)
             },
             beat,
             format!(
@@ -128,9 +125,10 @@ pub fn judge(
             ),
         );
     }
-    for b in benchmarks(research) {
-        trailed_research |= compare(research, &b).1;
-    }
+    let trailed_twice = benchmarks(research)
+        .iter()
+        .enumerate()
+        .any(|(i, b)| trailed.contains(&i) && compare(research, b).1);
 
     let share = consistency.beating as f64 / consistency.folds.len().max(1) as f64;
     let tuned_ok = walk_forward.is_none_or(|w| {
@@ -168,13 +166,18 @@ pub fn judge(
         ),
         e.sharpe > e.luck_sharpe && edge > e.luck_sharpe,
         format!(
-            "research Sharpe {:.2}, and {:.2} on its lead over {}; the best of {} skill-less {} would be expected to show {:.2}",
+            "research Sharpe {:.2}, and {:.2} on its lead over {}; {}",
             e.sharpe,
             edge,
             name(&research.evidence_benchmark),
-            e.trials,
-            if e.trials == 1 { "try" } else { "tries" },
-            e.luck_sharpe
+            if e.trials == 1 {
+                "with a single try, both only need to be above zero".to_string()
+            } else {
+                format!(
+                    "the best of {} strategies with no skill would be expected to show {:.2}",
+                    e.trials, e.luck_sharpe
+                )
+            }
         ),
     );
 
@@ -233,7 +236,7 @@ pub fn judge(
             "Not worth pursuing",
             "It lost money in the research period and again in the final test.".to_string(),
         )
-    } else if trailed_research && trailed_final {
+    } else if trailed_twice {
         (
             Outcome::NotWorthPursuing,
             "Not worth pursuing",
