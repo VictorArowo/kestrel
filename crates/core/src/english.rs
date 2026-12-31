@@ -120,6 +120,7 @@ pub fn expr(e: &Expr) -> String {
         Series::Div(a, b) => return format!("{} ÷ {}", operand(a), operand(b)),
         Series::PositionReturn(_) => return "position return %".into(),
         Series::DaysHeld(_) => return "days held".into(),
+        Series::Month(_) => return "the month".into(),
         Series::Price(_) => "price".into(),
         Series::Open(_) => "open".into(),
         Series::High(_) => "high".into(),

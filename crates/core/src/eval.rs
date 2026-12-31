@@ -178,6 +178,10 @@ impl<'a> Evaluator<'a> {
                 };
                 (self.market.bars(symbol).unwrap()[i].c / p.entry_price - 1.0) * 100.0
             }
+            Series::Month(_) => match DateTime::from_timestamp(ctx.t, 0) {
+                Some(d) => f64::from(d.date_naive().month()),
+                None => f64::NAN,
+            },
             Series::DaysHeld(_) => match ctx.position {
                 Some(p) => ((ctx.t - p.entry_t) / DAY) as f64,
                 None => f64::NAN,

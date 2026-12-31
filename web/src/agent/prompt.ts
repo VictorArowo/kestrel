@@ -130,6 +130,7 @@ Values (a and b above) are numbers or indicators:
   {"bollinger": {"period": 20, "stddev": 2, "band": "upper" | "middle" | "lower"}}
   {"position_return": {}}   unrealised percent return of the open position (sell rules only)
   {"days_held": {}}         days since the position opened (sell rules only)
+  {"month": {}}             calendar month of the bar, 1 to 12
   {"add": [a, b]}  {"sub": [a, b]}  {"mul": [a, b]}  {"div": [a, b]}
 
 Every market indicator also takes "symbol" to read another symbol (a regime filter like

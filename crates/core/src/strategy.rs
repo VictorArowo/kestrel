@@ -131,6 +131,8 @@ pub enum Series {
     PositionReturn(Empty),
     /// Calendar days since the position in this symbol was opened.
     DaysHeld(Empty),
+    /// Calendar month of the current bar, 1 for January to 12 for December.
+    Month(Empty),
     Add(Expr, Expr),
     Sub(Expr, Expr),
     Mul(Expr, Expr),
