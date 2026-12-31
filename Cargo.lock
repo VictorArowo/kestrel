@@ -794,6 +794,7 @@ name = "kestrel-data"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "axum",
  "chrono",
  "futures",
  "kestrel-core",
@@ -816,6 +817,7 @@ dependencies = [
  "futures",
  "kestrel-core",
  "kestrel-data",
+ "reqwest",
  "serde",
  "serde_json",
  "tokio",
