@@ -128,8 +128,3 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --release -p kestrel-core --test protocol -- --ignored --nocapture   # false-positive rates
 cd web && npm run typecheck && npm run lint && npm test
 ```
-
-`docs/journal.md` is the build log: every decision, and the bugs and surprises along the way.
-
-The idea of describing a strategy in English and having an agent backtest it comes from
-[NexusTrade](https://nexustrade.io). Research and education only; nothing here is investment advice.
