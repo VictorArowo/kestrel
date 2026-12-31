@@ -151,6 +151,33 @@ pub struct ParamAxis {
     pub values: Vec<Value>,
 }
 
+/// The longest warm-up any combination could need, so enough history is loaded for all of them.
+pub fn widest_lookback(s: &Strategy, spec: &OptimizeSpec) -> usize {
+    let Ok(base) = serde_json::to_value(s) else {
+        return s.lookback();
+    };
+    let largest = |p: &Param| axis(p).values.pop();
+    let lookback = |params: &[Param]| {
+        let mut doc = base.clone();
+        for p in params {
+            if let (Some(slot), Some(v)) = (doc.pointer_mut(&to_pointer(&p.path)), largest(p)) {
+                *slot = v;
+            }
+        }
+        strategy::parse(doc)
+            .ok()
+            // A value too big to be valid is reported as such later, not loaded for.
+            .filter(|s| !validate::has_errors(&validate::validate(s)))
+            .map_or(0, |s| s.lookback())
+    };
+    spec.params
+        .iter()
+        .map(|p| lookback(std::slice::from_ref(p)))
+        .chain([lookback(&spec.params), s.lookback()])
+        .max()
+        .unwrap_or(0)
+}
+
 struct Run {
     strategy: Strategy,
     hash: String,

@@ -313,7 +313,7 @@ impl Simulation {
             self.exposed.iter().filter(|e| **e).count() as f64 / self.exposed.len() as f64;
         Metrics {
             open_positions: self.holdings.len(),
-            open_pnl: self.holdings.iter().map(|h| h.pnl).sum(),
+            open_pnl: self.holdings.iter().fold(0.0, |sum, h| sum + h.pnl),
             ..metrics::compute(&self.equity, &self.trades, exposure)
         }
     }
